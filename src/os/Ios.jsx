@@ -8,7 +8,7 @@ import { DOCK } from './dockApps.js';
 import { DockIcon } from './Dock.jsx';
 import { CASES, WALL_PHONE as WALL, src, srcSet } from '../data/photos.js';
 import { stage } from './stage.js';
-import { fromIcon, openFinder, openNotes, openMail, openCalc, openPhotoshop, openAfterEffects, openMusic, INSTAGRAM } from './open.js';
+import { fromIcon, openFinder, openNotes, openMail, openPhotoshop, openAfterEffects, openMusic, INSTAGRAM } from './open.js';
 import { Windows } from './Mac.jsx';
 import Notifications from './Notifications.jsx';
 
@@ -60,9 +60,8 @@ export default function Ios({ macEl }) {
       <App act="preview" label="Photos" fn={() => openFinder({ sec: 'all' })} i={1} />
       <App act="dark" label="Photoshop" fn={() => openPhotoshop()} i={2} />
       <App act="kf" label="After Effects" fn={openAfterEffects} i={3} />
-      <App act="calc" label="Calculator" fn={openCalc} i={4} />
-      <App act="ig" label="Instagram" fn={() => window.open(INSTAGRAM, '_blank', 'noopener')} i={5} />
-      <App act="stand" label="Back" fn={() => stage.standUp()} i={6} />
+      <App act="ig" label="Instagram" fn={() => window.open(INSTAGRAM, '_blank', 'noopener')} i={4} />
+      <App act="stand" label="Back" fn={() => stage.standUp()} i={5} />
     </div>
     <div className="ios-dock">
       <App act="finder" label="Cases" fn={() => openFinder({ sec: 'cases' })} i={8} />

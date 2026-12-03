@@ -15,7 +15,6 @@ export const DOCK = [
   { act: 'kf', tip: 'After Effects', icon: kf, cover: true, bg: '#00005b' },
   { act: 'rec', tip: 'Music', icon: rec, cover: true, bg: '#fb3a52' },
   { act: 'mail', tip: 'Mail', icon: mail },
-  { act: 'calc', tip: 'Price Calculator', svg: DOCK_SVG.calc, cls: 'calc' },
   { act: 'ig', tip: 'Instagram', svg: DOCK_SVG.cam, cls: 'cam', href: 'https://www.instagram.com/bychudy/' },
   { sep: true },
   { act: 'stand', tip: 'Close laptop', svg: DOCK_SVG.pwr, cls: 'pwr' }

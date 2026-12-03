@@ -5,7 +5,7 @@ import { wm, useWM } from '../os/wm.js';
 import { Svg } from '../os/ui.jsx';
 import { ICO, SV, FOLDER_BACK, FOLDER_FRONT, TXT_IC } from '../os/icons.js';
 import { CASES, PHOTOS, src, photoById } from '../data/photos.js';
-import { openPreview, openCaseNote, openNotes, openCalc, openMail, openPhotoshop, openAfterEffects, openMusic, INSTAGRAM } from '../os/open.js';
+import { openPreview, openCaseNote, openNotes, openMail, openPhotoshop, openAfterEffects, openMusic, INSTAGRAM } from '../os/open.js';
 import { showMenu } from '../os/menu.js';
 import { desktopLayout } from '../os/desktopLayout.js';
 
@@ -88,7 +88,7 @@ export default function Finder({ win }) {
         {SO(openAfterEffects, SV('<path d="M2.5 13.5h13"/><path d="M5.5 10.6 7.9 13l-2.4 2.4L3.1 13Z M12.5 3.6 14.9 6l-2.4 2.4L10.1 6Z"/>', 18), 'After Effects')}
         {SO(openMusic, SV('<circle cx="9" cy="9" r="6.6"/><circle cx="9" cy="9" r="2"/>', 18), 'Music')}
         <div className="sb-h">Studio</div>
-        {SO(() => openNotes(), ICO.doc, 'About & FAQ')}{SO(openCalc, ICO.calc, 'Price Calculator')}
+        {SO(() => openNotes(), ICO.doc, 'About & FAQ')}
         <div className="sb-h">Contact</div>
         {SO(() => openMail(), ICO.mail, 'Mail')}
         <a className="sb-i" href={INSTAGRAM} target="_blank" rel="noopener"><Svg html={ICO.cam} />Instagram</a>

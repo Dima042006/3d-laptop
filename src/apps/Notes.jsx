@@ -5,10 +5,10 @@ import { wm } from '../os/wm.js';
 import { Svg } from '../os/ui.jsx';
 import { ICO } from '../os/icons.js';
 import { WALL } from '../data/photos.js';
-import { openMail, openCalc, openFinder, MAILTO, INSTAGRAM } from '../os/open.js';
+import { openMail, openFinder, MAILTO, INSTAGRAM } from '../os/open.js';
 import { TOUCH } from '../lib/device.js';
 
-const Go = ({ to, pri, children }) => <button className={'nbtn' + (pri ? ' pri' : '')} onClick={() => ({ mail: () => openMail(), calc: openCalc, cases: () => openFinder({ sec: 'cases' }) })[to]()}>{children}</button>;
+const Go = ({ to, pri, children }) => <button className={'nbtn' + (pri ? ' pri' : '')} onClick={() => ({ mail: () => openMail(), cases: () => openFinder({ sec: 'cases' }) })[to]()}>{children}</button>;
 
 /* About + FAQ, as notes. Edit the texts here. */
 export const NOTES = [
@@ -17,34 +17,26 @@ export const NOTES = [
     <h1>anastasia</h1>
     <p>Photographer based in Warsaw. Portraits, editorial and fashion photography — film and digital. Real people, honest light and a little grain.</p>
     <dl><dt>Mail</dt><dd><a href={`mailto:${MAILTO}`}>{MAILTO}</a></dd><dt>Instagram</dt><dd><a href={INSTAGRAM} target="_blank" rel="noopener">@bychudy</a></dd></dl>
-    <div className="nbtns"><Go to="cases">Open cases</Go><Go to="calc">Price calculator</Go><Go to="mail" pri>Write to me</Go></div>
+    <div className="nbtns"><Go to="cases">Open cases</Go><Go to="mail" pri>Write to me</Go></div>
     <p className="help">{TOUCH ? 'Open Cases to see every series and its notes. Tap a photo to open it. Swipe up on the bar at the bottom to close an app.' : 'Open a case folder to see the series and its notes. Double-click any photo to open it in Preview. Esc closes a window; with no windows open it closes the laptop.'}</p>
   </> },
   { id: 'book', t: 'How do I book a shoot?', pre: 'Write a few lines about the idea', body: <>
     <h1>How do I book a shoot?</h1>
-    <p>Write a few lines about the idea: what it is for, roughly when and where. I reply within two working days with available dates and a quote.</p>
-    <p>A date is held once the deposit is paid.</p>
+    <p>Write a few lines about the idea: what it is for, roughly when and where. I reply within two working days with available dates and the details.</p>
     <div className="nbtns"><Go to="mail" pri>Write a message</Go></div>
   </> },
   { id: 'incl', t: 'What’s included?', pre: 'Planning, the shoot, a set of edited photos', body: <>
     <h1>What’s included?</h1>
     <ul className="dash"><li>A short call to plan the shoot and the references</li><li>The shoot itself, with the time agreed</li><li>An online gallery with the selected frames</li><li>Edited photos in full resolution, plus versions for the web</li></ul>
-    <p>Film, studio rental, make-up and travel are added on request — the calculator shows how each one changes the price.</p>
-    <div className="nbtns"><Go to="calc">Open the calculator</Go></div>
+    <p>Film, studio rental, make-up and travel can be arranged on request.</p>
   </> },
   { id: 'time', t: 'When will I get the photos?', pre: 'Preview in 48 hours, the set in 2 weeks', body: <>
     <h1>When will I get the photos?</h1>
     <p>A few previews arrive within 48 hours. The full edited set is ready within two weeks; film takes a little longer because of developing and scanning.</p>
-    <p>Express delivery — the full set in 3 days — is available as an extra.</p>
   </> },
   { id: 'travel', t: 'Do you travel?', pre: 'Yes — Poland and Europe', body: <>
     <h1>Do you travel?</h1>
-    <p>Yes. Shoots in Warsaw have no travel fee; elsewhere in Poland and in Europe travel and accommodation are added to the quote.</p>
-  </> },
-  { id: 'pay', t: 'Payment & deposit', pre: '30% deposit to hold the date', body: <>
-    <h1>Payment &amp; deposit</h1>
-    <p>A 30% deposit holds the date; the rest is paid before the photos are delivered. Invoices are issued for companies.</p>
-    <p>If the date has to move, the deposit carries over to a new date.</p>
+    <p>Yes. I’m based in Warsaw and happy to shoot anywhere in Poland and Europe.</p>
   </> },
   { id: 'rights', t: 'Can I use the photos commercially?', pre: 'Personal use is included, ads need a licence', body: <>
     <h1>Can I use the photos commercially?</h1>

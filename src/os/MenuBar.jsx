@@ -5,7 +5,7 @@ import { DOCK_SVG, BAR_SVG } from './icons.js';
 import { useMenu, showMenu, closeMenu } from './menu.js';
 import { desktopLayout } from './desktopLayout.js';
 import { stage } from './stage.js';
-import { openFinder, openNotes, openMail, openCalc, openPhotoshop, openAfterEffects, openMusic } from './open.js';
+import { openFinder, openNotes, openMail, openPhotoshop, openAfterEffects, openMusic } from './open.js';
 
 const fD = new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
 const fT = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' });
@@ -17,7 +17,7 @@ function Clock() {
 }
 const finderCmd = patch => { const f = wm.byApp('finder')[0]; if (f) wm.update(f.id, { props: { ...f.props, ...patch } }); };
 export const MENUS = {
-  brand: () => [['About', () => openNotes('about')], ['Cases', () => openFinder({ sec: 'cases' })], ['FAQ', () => openNotes('book')], ['Price Calculator', openCalc], ['Contact', () => openMail()], '-',
+  brand: () => [['About', () => openNotes('about')], ['Cases', () => openFinder({ sec: 'cases' })], ['FAQ', () => openNotes('book')], ['Contact', () => openMail()], '-',
     ['Photoshop', () => openPhotoshop()], ['After Effects', openAfterEffects], ['Music', openMusic], '-', ['Close laptop', () => stage.standUp(), 'Esc']],
   app: () => {
     const a = wm.active(), app = a ? a.app : 'finder', close = () => a && wm.close(a.id);

@@ -3,14 +3,14 @@ import { RM } from '../lib/device.js';
 import { useWM, wm } from './wm.js';
 import { Svg } from './ui.jsx';
 import { DOCK, appOfAct } from './dockApps.js';
-import { openFinder, openNotes, openMail, openCalc, openPhotoshop, openAfterEffects, openMusic } from './open.js';
+import { openFinder, openNotes, openMail, openPhotoshop, openAfterEffects, openMusic } from './open.js';
 import { stage } from './stage.js';
 
 export const DockIcon = ({ d, className = 't' }) => d.icon
   ? <span className={className + ' img' + (d.cover ? ' cover' : '')} style={d.bg ? { background: d.bg } : null}><img alt="" src={d.icon} /></span>
   : <span className={className + ' ' + d.cls}><Svg html={d.svg} /></span>;
 
-const ACT = { finder: () => openFinder(), about: () => openNotes(), mail: () => openMail(), calc: openCalc, dark: () => openPhotoshop(), kf: openAfterEffects, rec: openMusic, stand: () => stage.standUp(),
+const ACT = { finder: () => openFinder(), about: () => openNotes(), mail: () => openMail(), dark: () => openPhotoshop(), kf: openAfterEffects, rec: openMusic, stand: () => stage.standUp(),
   preview: () => { const w = wm.byApp('preview').sort((a, b) => b.z - a.z)[0]; if (w) wm.focus(w.id, true); } };
 
 export default function Dock() {
