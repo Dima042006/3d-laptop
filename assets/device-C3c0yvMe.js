@@ -1,1 +1,0 @@
-const n=typeof window<"u"&&matchMedia("(hover: none) and (pointer: coarse)").matches,o=typeof window<"u"?matchMedia("(prefers-reduced-motion: reduce)"):{matches:!1},a=()=>innerWidth<=640,s=e=>"./"+e;export{o as R,n as T,s as a,a as i};

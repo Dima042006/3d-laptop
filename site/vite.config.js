@@ -5,5 +5,5 @@ import react from '@vitejs/plugin-react';
 export default defineConfig({
   plugins: [react()],
   base: './',
-  build: { outDir: '..', emptyOutDir: false, target: 'es2022', chunkSizeWarningLimit: 1200, assetsInlineLimit: 0 }
+  build: { outDir: '..', emptyOutDir: false, target: ['es2020', 'safari14', 'chrome87', 'firefox78'], chunkSizeWarningLimit: 1200, assetsInlineLimit: 0 }
 });
