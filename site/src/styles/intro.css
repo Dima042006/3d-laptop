@@ -53,9 +53,9 @@ body.in3d #mask,body.in3d .frame{display:none}
 .side li span:last-child{opacity:.5}
 .car{position:absolute;left:0;right:0;bottom:0;height:58%;cursor:grab;touch-action:pan-y}
 .car:active{cursor:grabbing}
-.cd3{position:absolute;left:0;bottom:0;height:100%;overflow:hidden;transform-origin:50% 100%;will-change:transform}
-.cd3 img{position:absolute;left:-12%;width:124%;max-width:none;bottom:0;height:100%;object-fit:cover;transform-origin:50% 100%;will-change:transform;user-select:none;-webkit-user-drag:none}
-.cd3 b{position:absolute;left:14px;top:12px;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:#fff;mix-blend-mode:difference;opacity:0;transition:opacity .3s}
+.cd3{position:absolute;left:0;bottom:0;height:100%;overflow:hidden;will-change:transform;clip-path:inset(0);-webkit-clip-path:inset(0)}
+.cd3 img{position:absolute;left:-12%;width:124%;max-width:none;bottom:0;height:100%;object-fit:cover;will-change:transform;user-select:none;-webkit-user-drag:none}
+.cd3 b{position:absolute;left:14px;bottom:12px;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:#fff;mix-blend-mode:difference;opacity:0;transition:opacity .3s}
 .cd3:hover b{opacity:1}
 /* scrub text between the hero and the room */
 .stx{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}

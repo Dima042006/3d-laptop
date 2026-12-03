@@ -37,7 +37,9 @@ export default function Intro({ engine }) {
     const onResize = () => { measure(); fitWM(); geom(); };
     addEventListener('resize', onResize);
     if (document.fonts) document.fonts.ready.then(fitWM);
-    const setters = cards.map((c, i) => ({ x: gsap.quickSetter(c, 'x', 'px'), sy: gsap.quickSetter(c, 'scaleY'), iy: gsap.quickSetter(imgs[i], 'scaleY'), ix: gsap.quickSetter(imgs[i], 'x', 'px') }));
+    // the stair-step heights are a clip-path, not a scale: iOS Safari doesn't always clip scaled children with overflow:hidden
+    const setters = cards.map((c, i) => ({ x: gsap.quickSetter(c, 'x', 'px'), ix: gsap.quickSetter(imgs[i], 'x', 'px'),
+      sy: h => { const v = ((1 - h) * 100).toFixed(2); if (c._h !== v) { c._h = v; c.style.clipPath = c.style.webkitClipPath = `inset(${v}% 0 0 0)`; } } }));
     let carOn = true;
     const tick = (t, dt) => {
       if (!carOn) return;
@@ -47,18 +49,18 @@ export default function Intro({ engine }) {
       for (let i = 0; i < cards.length; i++) {
         const x = ((i * cw + C.off) % total + total) % total - cw;
         const h = gsap.utils.clamp(0.3, 1, 0.56 + 0.42 * (x + cw / 2) / W);
-        setters[i].x(x); setters[i].sy(h); setters[i].iy(1 / h); setters[i].ix(gsap.utils.clamp(-0.1, 0.1, C.v * 0.004) * cw);
+        setters[i].x(Math.round(x)); setters[i].sy(h); setters[i].ix(gsap.utils.clamp(-0.1, 0.1, C.v * 0.004) * cw);
       }
     };
     gsap.ticker.add(tick);
     const wheel = e => { if (!carOn || !bus.locked) return; C.v += gsap.utils.clamp(-60, 60, (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) * -0.06); };
     addEventListener('wheel', wheel, { passive: true });
     let dragX = null, dragged = false;
-    const pd = e => { dragX = e.clientX; dragged = false; car.setPointerCapture(e.pointerId); };
+    const pd = e => { dragX = e.clientX; dragged = false; if (e.pointerType !== 'touch') car.setPointerCapture(e.pointerId); };
     const pm = e => { if (dragX === null) return; const d = e.clientX - dragX; dragX = e.clientX; if (Math.abs(d) > 2) dragged = true; C.off += d; C.v = d * 0.6; };
     const pu = () => { dragX = null; };
     const ck = () => { if (!dragged) enterStudio(); };
-    car.addEventListener('pointerdown', pd); car.addEventListener('pointermove', pm); car.addEventListener('pointerup', pu); car.addEventListener('click', ck);
+    car.addEventListener('pointerdown', pd); car.addEventListener('pointermove', pm); car.addEventListener('pointerup', pu); car.addEventListener('pointercancel', pu); car.addEventListener('lostpointercapture', pu); car.addEventListener('click', ck);
     const heroReady = Promise.all(imgs.slice(0, 6).map(im => im.decode().catch(() => {})));
     const logoL = SplitText.create(wm, { type: 'chars', charsClass: 'lt' });
 
