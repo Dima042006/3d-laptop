@@ -211,6 +211,19 @@ function resize() {
 }
 
 const T0 = performance.now(); let last = T0;
+/* keep it smooth on slower machines: if frames run long, render fewer pixels, then drop the AO pass */
+const perf = { prev: 0, sum: 0, n: 0, level: 0 };
+function adapt(now) {
+  const d = perf.prev ? now - perf.prev : 16; perf.prev = now;
+  if (d > 200) return; // tab switch / first frame
+  perf.sum += d; perf.n++;
+  if (perf.n < 45) return;
+  const avg = perf.sum / perf.n; perf.sum = 0; perf.n = 0;
+  if (avg < 21 || mode !== 'idle') return;
+  const pr = renderer.getPixelRatio();
+  if (pr > 1.01) { const np = Math.max(1, pr - 0.25); renderer.setPixelRatio(np); composer.setPixelRatio(np); resize(); }
+  else if (gtao && gtao.enabled !== null && perf.level === 0) { perf.level = 1; gtao.blendIntensity = 0; composer.removePass(gtao); gtao = null; }
+}
 let ticking = false;
 function startLoop() { running = true; if (!ticking) { ticking = true; gsap.ticker.add(loop); } }
 function loop() {
@@ -252,6 +265,7 @@ function loop() {
   if (gtao) { const want = mode === 'idle' && introP >= 1 ? 0.9 : 0; gtao.blendIntensity += (want - gtao.blendIntensity) * Math.min(1, dt * 8); gtao.enabled = gtao.blendIntensity > 0.02; }
   grade.uniforms.uVig.value = 1 - flyP * 0.85; grade.uniforms.uTime.value = t;
   if (hidden && mode === 'idle') return;
+  adapt(now);
   composer.render();
   syncCss();
   listeners.forEach(f => f());
@@ -481,12 +495,23 @@ export function onFrame(f) { listeners.push(f); }
 export function screenRadius() { return 0; }
 
 /* what is under the pointer in the room: a desk prop id, 'laptop', or null */
+// hover / click picking against bounding boxes (cheap) instead of every triangle of the laptop and props
+const _rc = new THREE.Raycaster(), _ndc = new THREE.Vector2(), _hitP = new THREE.Vector3();
+let hitBoxes = null, hitBoxesAt = 0;
+function buildHitBoxes() {
+  const map = new Map();
+  props.group.traverse(o => { if (o.isMesh && o.userData.prop) { const id = o.userData.prop; if (!map.has(id)) map.set(id, new THREE.Box3()); map.get(id).expandByObject(o); } });
+  hitBoxes = [...map].map(([id, box]) => ({ id, box }));
+  hitBoxes.push({ id: 'laptop', box: new THREE.Box3().setFromObject(laptop) });
+  hitBoxesAt = performance.now();
+}
 export function hit(x, y) {
   if (!props || mode !== 'idle') return null;
-  const rc = new THREE.Raycaster(); rc.setFromCamera(new THREE.Vector2(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1), camera);
-  const h = rc.intersectObjects([props.group, laptop], true)[0];
-  if (!h) return null;
-  return h.object.userData.prop || 'laptop';
+  if (!hitBoxes || performance.now() - hitBoxesAt > 400) buildHitBoxes(); // props lift on hover, so refresh now and then
+  _rc.setFromCamera(_ndc.set(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1), camera);
+  let best = null, bd = Infinity;
+  for (const h of hitBoxes) { if (_rc.ray.intersectBox(h.box, _hitP)) { const d = _hitP.distanceToSquared(_rc.ray.origin); if (d < bd) { bd = d; best = h.id; } } }
+  return best;
 }
 export function hoverProp(id) { if (props) props.hover(id); }
 export function pokeProp(id) { if (props) props.poke(id); }

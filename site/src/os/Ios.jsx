@@ -61,7 +61,6 @@ export default function Ios({ macEl }) {
       <App act="dark" label="Photoshop" fn={() => openPhotoshop()} i={2} />
       <App act="kf" label="After Effects" fn={openAfterEffects} i={3} />
       <App act="ig" label="Instagram" fn={() => window.open(INSTAGRAM, '_blank', 'noopener')} i={4} />
-      <App act="stand" label="Back" fn={() => stage.standUp()} i={5} />
     </div>
     <div className="ios-dock">
       <App act="finder" label="Cases" fn={() => openFinder({ sec: 'cases' })} i={8} />

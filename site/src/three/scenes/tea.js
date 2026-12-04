@@ -7,7 +7,7 @@ export default {
   start: [22.62, 1.0, -8.4], look: [22.62, 0.8, -7.2],
   // phones: the smartphone on the tray is smaller, so sit a little closer and look further down
   phone: { start: [22.62, 1.06, -8.02], look: [22.62, 0.7, -7.53] },
-  bg: '#2a1f18', exposure: 0.82, env: 0.25, bloom: 0.28, ao: true, dpr: 1.75,
+  bg: '#2a1f18', exposure: 0.82, env: 0.25, bloom: 0.28, ao: true, dpr: 1.5,
   lookAround: { yaw: 0.25, pitch: 0.1, dragYaw: 1.4, dragPitch: 0.35 },
   sway: null,
   lights(scene) {

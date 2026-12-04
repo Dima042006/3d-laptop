@@ -57,7 +57,7 @@ export function createGrid(canvas, photos, { src, touch = false } = {}) {
   });
 
   const S = { W: 1, H: 1, colW: 1, gap: 1, cols: 8, blockW: 1, colH: [], colShift: [], cur: { x: 0, y: 0 }, tgt: { x: 0, y: 0 },
-    kBase: touch ? 0.08 : 0.13, zoom: 1, kExtra: 0, reveal: 0, dim: touch ? 0.9 : 0.66, hovered: null, alive: true, frozen: false };
+    kBase: touch ? 0.08 : 0.13, zoom: 1, kExtra: 0, reveal: 0, dim: touch ? 0.92 : 0.66, hovered: null, alive: true, frozen: false };
 
   function layout() {
     const W = canvas.clientWidth || innerWidth, H = canvas.clientHeight || innerHeight, mob = W < 760;
@@ -178,8 +178,8 @@ export function createGrid(canvas, photos, { src, touch = false } = {}) {
     return null;
   }
   // where a tile sits on screen right now (centre bent by the lens, size scaled with it)
-  function rectOf(t) {
-    const K = shared.uK.value, Z = S.zoom, hy = S.H / 2, ar = S.W / S.H;
+  function rectOf(t, at = {}) {
+    const K = at.k ?? shared.uK.value, Z = at.zoom ?? S.zoom, hy = S.H / 2, ar = S.W / S.H;
     const px = t.x * Z, py = -t.sy * Z, nx = px / hy, ny = py / hy, f = (1 - K * (nx * nx + ny * ny) / (1 + ar * ar)) / (1 - K);
     const r = canvas.getBoundingClientRect(), w = t.w * Z * f, h = t.h * Z * f;
     return { left: r.left + S.W / 2 + px * f - w / 2, top: r.top + S.H / 2 - py * f - h / 2, width: w, height: h };
@@ -201,7 +201,7 @@ export function createGrid(canvas, photos, { src, touch = false } = {}) {
     place();
     const fast = speed > 6;
     for (const t of tiles) {
-      t.bT = t.hidden ? 0 : (S.hovered === t || touch ? 1 : S.dim) * (fast && !touch ? 0.94 : 1);
+      t.bT = (S.hovered === t ? Math.max(S.dim, 1) : S.dim) * (fast && !touch ? 0.94 : 1);
       t.b += (t.bT - t.b) * 0.12 * dt;
       const ra = Math.max(0, Math.min(1, (S.reveal * 1.6 - t.delay) / 0.6));
       t.mat.uniforms.uB.value = t.b;
@@ -216,14 +216,16 @@ export function createGrid(canvas, photos, { src, touch = false } = {}) {
   const onResize = () => { layout(); };
   addEventListener('resize', onResize);
 
-  function setRevealOrder() {
+  function setRevealOrder(from) {
     place();
-    const md = Math.hypot(S.W, S.H) / 2;
-    for (const t of tiles) t.delay = Math.min(1, Math.hypot(t.x, t.sy) / md) * 0.9 + Math.random() * 0.12;
+    const md = Math.hypot(S.W, S.H) / 2, ox = from ? from.x : 0, oy = from ? from.sy : 0;
+    for (const t of tiles) t.delay = Math.min(1, Math.hypot(t.x - ox, t.sy - oy) / md) * 0.9 + Math.random() * 0.12;
   }
+  // the tile closest to the middle of the screen
+  function centreTile() { place(); let best = null, bd = Infinity; for (const t of tiles) { const d = Math.hypot(t.x, t.sy); if (d < bd) { bd = d; best = t; } } return best; }
 
   return {
-    S, tiles, pick, rectOf, load, upgrade, setRevealOrder,
+    S, tiles, pick, rectOf, load, upgrade, setRevealOrder, place, centreTile,
     set interactive(v) { interactive = v; if (!v) setHover(null); },
     get interactive() { return interactive; },
     set onHover(fn) { onHover = fn; },

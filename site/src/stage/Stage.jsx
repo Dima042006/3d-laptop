@@ -56,7 +56,9 @@ export default function Stage({ engine, macEl }) {
     // desk props (room only): hover lifts them, notebooks open their app, pens spin
     const PROP_OPEN = { about: () => openNotes(), projects: () => openFinder() };
     let hovered = null;
-    const move = e => {
+    let mq = null, mraf = 0;
+    const move = e => { mq = e; if (!mraf) mraf = requestAnimationFrame(() => { mraf = 0; moveNow(mq); }); };
+    const moveNow = e => {
       if (stage.state !== 'scene' || bus.locked) return;
       const h = R.hit(e.clientX, e.clientY), id = h && h !== 'laptop' ? h : null;
       if (id !== hovered) { hovered = id; R.hoverProp(id); tip.current.textContent = id ? R.propLabel(id) : ''; tip.current.classList.toggle('on', !!id); }
