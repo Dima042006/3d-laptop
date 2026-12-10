@@ -86,7 +86,7 @@ a:hover .u::after,a:focus-visible .u::after{transform:scaleX(1);transform-origin
 #ld{position:absolute;inset:0;z-index:8;background:#0c0c0b;color:var(--tx);overflow:hidden}
 #ld .brand .mu,#ld .mu{color:var(--mu)}
 #ld .pl-top{position:absolute;left:24px;right:24px;top:22px;display:flex;justify-content:space-between;align-items:flex-start}
-#ld .pl-film{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);overflow:hidden}
+#ld .pl-filmv .pl-film{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);overflow:hidden}
 #ld .pl-strip{display:flex;width:max-content;align-items:center;padding:30px 0;background:#161411;position:relative;will-change:transform}
 #ld .pl-strip::before,#ld .pl-strip::after{content:"";position:absolute;left:0;right:0;height:11px;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='11'%3E%3Crect x='5' y='0' width='13' height='11' rx='2.2' fill='%23302c27'/%3E%3C/svg%3E");background-size:24px 11px;background-repeat:repeat-x}
@@ -100,10 +100,49 @@ a:hover .u::after,a:focus-visible .u::after{transform:scaleX(1);transform-origin
 #ld .pl-n{font-size:clamp(72px,13vw,210px);font-weight:500;letter-spacing:-.07em;line-height:.8;font-variant-numeric:tabular-nums}
 #ld .pl-of{padding-bottom:18px}
 
+#ld.v-iris{background:transparent}
+.pl{position:absolute;inset:0}
+.pl-top,.pl-bot{z-index:3}
+.pl-n small{font-size:.42em;letter-spacing:-.02em;margin-right:.04em;opacity:.6}
+
+/* preloader A — the aperture: nine blades open as it loads, then we fall through onto the table */
+.ir{position:absolute;left:50%;top:50%;width:min(68vmin,560px);aspect-ratio:1;margin:calc(min(68vmin,560px) / -2) 0 0 calc(min(68vmin,560px) / -2);will-change:transform}
+.ir-hole{position:absolute;inset:0;border-radius:50%;overflow:hidden;background:#0c0c0b;box-shadow:0 0 0 300vmax #0c0c0b}
+.ir-hole img{width:100%;height:100%;object-fit:cover;display:block;transform:scale(1.15)}
+.ir-bl{position:absolute;inset:-2%;width:104%;height:104%;overflow:visible}
+.ir-b{stroke:#3b372f;stroke-width:.45}
+.ir-rim{fill:none;stroke:#26231f;stroke-width:5}
+.ir-scale{position:absolute;inset:-56px;pointer-events:none}
+.ir-scale span{position:absolute;left:50%;top:50%;width:40px;margin-left:-20px;text-align:center;color:rgba(239,238,233,.3);transform:rotate(var(--a)) translateY(calc(min(68vmin,560px) / -2 - 30px));transition:color .3s}
+.ir-scale span.on{color:#efeee9}
+
+/* preloader B — the darkroom: a print develops in the tray under the safelight */
+.pl-dark{background:#0a0606}
+.dk-glow{position:absolute;inset:0;background:radial-gradient(70% 55% at 50% 8%,rgba(255,60,40,.38),rgba(120,10,6,.12) 55%,transparent 80%)}
+.dk-tray{position:absolute;left:50%;top:50%;width:min(52vmin,420px);aspect-ratio:3/3.8;transform:translate(-50%,-52%);border-radius:14px;background:#130b0a;
+  box-shadow:inset 0 0 0 6px #1d1210,inset 0 18px 40px rgba(0,0,0,.6),0 40px 70px -20px rgba(0,0,0,.8);display:grid;place-items:center;will-change:transform}
+.dk-liquid{position:absolute;inset:10px;border-radius:9px;background:linear-gradient(160deg,rgba(255,80,60,.10),rgba(0,0,0,0) 40%,rgba(255,80,60,.06));pointer-events:none;z-index:2}
+.dk-print{height:84%;background:#f6f2ea;padding:5%;box-sizing:border-box;filter:url(#dkr);box-shadow:0 2px 0 rgba(0,0,0,.2)}
+.dk-print img{display:block;width:100%;height:100%;object-fit:contain;background:#f6f2ea}
+.dk-safe{position:absolute;inset:0;background:#ff2a14;mix-blend-mode:multiply;pointer-events:none;z-index:2}
+.pl-dark .pl-top,.pl-dark .pl-bot{color:#ff6a55}
+.pl-dark .mu{color:rgba(255,106,85,.6)!important}
+
+/* preloader C — the instant print: pushed out of the camera, then it develops */
+.in-cam{position:absolute;left:50%;top:0;transform:translateX(-50%);width:min(70vmin,520px);height:22vh;background:linear-gradient(#1b1a18,#111);border-radius:0 0 22px 22px;z-index:2;
+  display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:10px;padding-bottom:16px;box-shadow:0 20px 40px -12px rgba(0,0,0,.7);color:rgba(239,238,233,.4)}
+.in-slot{width:82%;height:8px;border-radius:4px;background:#000;box-shadow:inset 0 2px 3px rgba(0,0,0,.9)}
+.in-wrap{position:absolute;left:50%;top:calc(22vh - 28px);transform:translateX(-50%);overflow:hidden;padding:0 30px 60px}
+.in-card{background:#f7f5f0;padding:14px 14px 0;border-radius:3px;box-shadow:0 14px 34px -10px rgba(0,0,0,.6);will-change:transform}
+.in-ph{position:relative;height:min(46vh,440px);overflow:hidden;background:#2c3335}
+.in-ph img{display:block;width:100%;height:100%;object-fit:contain}
+.in-ph i{position:absolute;inset:0;background:linear-gradient(160deg,#36464a,#1f2729);pointer-events:none}
+.in-card .gp{font-size:30px;color:#2a2622!important;padding:12px 4px 16px}
+
 /* statement, scrubbed in over the dimmed table */
 .stx{position:absolute;inset:0;z-index:6;visibility:hidden;color:var(--tx);display:flex;flex-direction:column;justify-content:center;padding:0 24px;pointer-events:none}
 .stx .stx-lab{position:absolute;left:24px;right:24px;top:24px;display:flex;justify-content:space-between;color:var(--mu)}
-.stx-t{max-width:1100px;margin:0 auto;font-size:clamp(30px,4.3vw,66px);line-height:1.06;font-weight:500;letter-spacing:-.045em;text-align:center}
+.stx-t{max-width:1100px;margin:0 auto!important;width:100%;transform-origin:50% 50%;font-size:clamp(30px,4.3vw,66px);line-height:1.06;font-weight:500;letter-spacing:-.045em;text-align:center}
 .stx-t .w{display:inline-block;white-space:pre;opacity:.13;will-change:opacity}
 .stx-t .mu2 .w{color:rgba(239,238,233,.62)}
 .stx .stx-foot{position:absolute;left:24px;right:24px;bottom:26px;display:grid;grid-template-columns:1fr minmax(120px,320px) 1fr;align-items:center;gap:18px;color:var(--mu)}
@@ -149,7 +188,7 @@ a:hover .u::after,a:focus-visible .u::after{transform:scaleX(1);transform-origin
   .pl-fr img{height:24vh}
   #ld .pl-top,#ld .pl-bot{left:16px;right:16px}
   #ld .pl-top .mono{display:none}
-  .stx-t{font-size:clamp(26px,8vw,40px);text-align:left}
+  .stx-t{font-size:clamp(26px,8vw,40px)}
   .stx .stx-lab,.stx .stx-foot{left:16px;right:16px}
   .stx .stx-foot{grid-template-columns:1fr 1fr;bottom:calc(22px + env(safe-area-inset-bottom))}
   .stx-bar{display:none}

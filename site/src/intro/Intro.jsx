@@ -5,6 +5,7 @@ import { bus } from '../lib/bus.js';
 import { stage } from '../os/stage.js';
 import { CASES, PHOTOS, src, srcSet } from '../data/photos.js';
 import { INSTAGRAM, MAILTO, openFinder } from '../os/open.js';
+import { PreMarkup, preController, pickVariant } from './preloaders.jsx';
 
 /* The contact sheet.
    Preloader: a strip of negatives runs through the dark and develops frame by frame.
@@ -19,7 +20,7 @@ const ENTER = TOUCH ? 'Open the portfolio' : 'Enter the studio';
 const rnd = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(7); // stable "random": the table looks the same every visit
 const LAY = CASES.map((c, ci) => ({ r: (rnd() - 0.5) * 2.4, gr: (rnd() - 0.5) * 5, dir: ci % 2 ? 1 : -1 }));
 const edgeNo = k => `${Math.floor(k / 2) + 1}${k % 2 ? 'A' : ''}`; // film edge numbers: 1, 1A, 2, 2A …
-const PRE = Array.from({ length: 22 }, (_, k) => CASES[k % N_SERIES].photos[Math.floor(k / N_SERIES) % CASES[k % N_SERIES].photos.length]);
+const PL = pickVariant();
 
 /* a hand-drawn grease-pencil ring around a w×h frame */
 function ringPath(w, h) {
@@ -173,15 +174,10 @@ export default function Intro({ engine, macEl }) {
     };
     T.addEventListener('click', click);
 
-    /* ---------- preloader: negatives develop as the frames load ---------- */
-    const el = ld.current, cnt = el.querySelector('.pl-n'), pfr = [...el.querySelectorAll('.pl-fr:not(.dup)')], pdup = [...el.querySelectorAll('.pl-fr.dup')];
-    const P0 = { p: 0, shown: 0 };
-    const draw = () => {
-      cnt.textContent = String(Math.round(P0.p * 36)).padStart(2, '0');
-      const n = Math.round(P0.p * pfr.length);
-      for (let k = P0.shown; k < n; k++) { pfr[k].classList.add('dev'); pdup[k].classList.add('dev'); }
-      P0.shown = Math.max(P0.shown, n);
-    };
+    /* ---------- preloader (variant picked with ?pl=) ---------- */
+    const el = ld.current, PC = preController(PL, el, RMm);
+    const P0 = { p: 0 };
+    const draw = () => PC.set(P0.p);
     const toP = gsap.quickTo(P0, 'p', { duration: 0.6, ease: 'power2.out', onUpdate: draw });
     const t0 = performance.now();
     let ready = false;
@@ -194,25 +190,21 @@ export default function Intro({ engine, macEl }) {
     }
     imgs.forEach(im => { if (im.complete && im.naturalWidth) onImg(); else { im.addEventListener('load', onImg, { once: true }); im.addEventListener('error', onImg, { once: true }); } });
     const safety = setTimeout(() => { loaded = imgs.length; setLoad(1); }, 20000); // never hold anyone forever on a slow connection
-    gsap.from(el.querySelectorAll('.pl-top > *, .pl-bot > *'), { autoAlpha: 0, y: 10, duration: 0.8, stagger: 0.06, ease: 'aOut', delay: 0.15 });
-    const run = gsap.fromTo(el.querySelector('.pl-strip'), { xPercent: 0 }, { xPercent: -50, duration: RMm ? 200 : 30, ease: 'none', repeat: -1 });
+    PC.intro();
 
     /* ---------- the light table switches on, strips are laid down ---------- */
     let lit = false;
     function lightsOn() {
       if (lit) return; lit = true; clearTimeout(safety);
       measure();
-      if (RMm) { el.style.display = 'none'; run.kill(); gsap.set(ui.current, { autoAlpha: 1 }); V.on = true; return; }
-      gsap.timeline()
-        .to(el.querySelectorAll('.pl-top > *, .pl-bot > *'), { autoAlpha: 0, duration: 0.3 }, 0)
-        .to(el.querySelector('.pl-film'), { y: 60, autoAlpha: 0, duration: 0.6, ease: 'power2.in' }, 0)
-        // a fluorescent tube flickering on
-        .to(el, { keyframes: [{ opacity: 0.2, duration: 0.05 }, { opacity: 0.95, duration: 0.07 }, { opacity: 0.4, duration: 0.05 }, { opacity: 0.85, duration: 0.09 }, { opacity: 0, duration: 0.4 }], onComplete: () => { el.style.display = 'none'; run.kill(); } }, 0.45)
-        .from(SX.map(s => s.el), { x: k => (LAY[k].dir > 0 ? -1 : 1) * innerWidth * 0.45, rotation: k => LAY[k].r * 5, autoAlpha: 0, duration: 1.3, stagger: 0.06, ease: 'aOut' }, 0.7)
-        .from(T.querySelectorAll('.gp'), { autoAlpha: 0, duration: 0.6, stagger: 0.06 }, 1.25)
-        .fromTo(ui.current, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.8 }, 1.3)
-        .from(ui.current.querySelectorAll('.rv'), { y: 14, duration: 1, stagger: 0.05, ease: 'aOut' }, 1.3)
-        .add(() => { V.on = true; }, 1.2);
+      if (RMm) { el.style.display = 'none'; PC.kill(); gsap.set(ui.current, { autoAlpha: 1 }); V.on = true; return; }
+      const tl = gsap.timeline(), t = PC.out(tl);
+      tl.add(() => { el.style.display = 'none'; }, '>')
+        .from(SX.map(s => s.el), { x: k => (LAY[k].dir > 0 ? -1 : 1) * innerWidth * 0.45, rotation: k => LAY[k].r * 5, autoAlpha: 0, duration: 1.3, stagger: 0.06, ease: 'aOut' }, t)
+        .from(T.querySelectorAll('.gp'), { autoAlpha: 0, duration: 0.6, stagger: 0.06 }, t + 0.55)
+        .fromTo(ui.current, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.8 }, t + 0.6)
+        .from(ui.current.querySelectorAll('.rv'), { y: 14, duration: 1, stagger: 0.05, ease: 'aOut' }, t + 0.6)
+        .add(() => { V.on = true; }, t + 0.5);
     }
 
     /* ---------- Enter → the table dims, the statement is scrubbed in ---------- */
@@ -246,7 +238,7 @@ export default function Intro({ engine, macEl }) {
       if (direct || RMm) { finish(); return; }
       gsap.timeline()
         .to(ui.current, { autoAlpha: 0, duration: 0.4 }, 0)
-        .to(dim.current, { autoAlpha: 0.92, duration: 1.1, ease: 'power2.inOut' }, 0)
+        .to(dim.current, { autoAlpha: 1, duration: 1.1, ease: 'power2.inOut' }, 0)
         .set(stx.current, { autoAlpha: 1 }, 0.35)
         .from(stx.current.querySelectorAll('.stx-lab > *, .stx-foot > *'), { autoAlpha: 0, y: 10, duration: 0.7, stagger: 0.05, ease: 'aOut' }, 0.35)
         .add(() => { paint(); P.on = true; P.auto = performance.now() - 1000; }, 0.4)
@@ -257,18 +249,23 @@ export default function Intro({ engine, macEl }) {
     /* ---------- out: desktop → the 3D room; phone → the iPhone screen ---------- */
     function finish() {
       const after = api.current.after;
-      gsap.to(stx.current, { autoAlpha: 0, duration: 0.45 });
-      if (TOUCH) toPhone(after); else toRoom(after);
+      if (TOUCH) { gsap.to(stx.current, { autoAlpha: 0, duration: 0.45 }); toPhone(after); } else toRoom(after);
     }
     function teardown() { gsap.ticker.remove(tick); gsap.ticker.remove(stTick); html.classList.remove('intro'); root.current.style.display = 'none'; }
     function toRoom(after) {
-      const dur = RMm ? 0.01 : 1;
+      // one continuous move forward: the words rush past the camera and the room comes out of the dark already gliding in
+      const dur = RMm ? 0.01 : 1, words = [...stx.current.querySelectorAll('.w')];
+      gsap.killTweensOf(stx.current);
       R.setHidden(false);
+      gsap.set(stx.current, { autoAlpha: 1 });
       gsap.timeline({ onComplete: done })
         .to(ui.current, { autoAlpha: 0, duration: 0.3 * dur }, 0)
-        .to(dim.current, { autoAlpha: 1, duration: 0.6 * dur }, 0)
-        .to(root.current, { autoAlpha: 0, duration: 0.8 * dur, ease: 'power1.inOut' }, 0.5 * dur)
-        .to({ p: 0 }, { p: 1, duration: 2 * dur, ease: 'aInOut', onUpdate() { R.setIntro(this.targets()[0].p); } }, 0.4 * dur);
+        .to(dim.current, { autoAlpha: 1, duration: 0.3 * dur }, 0)
+        .to(stx.current.querySelectorAll('.stx-lab, .stx-foot'), { autoAlpha: 0, duration: 0.3 * dur }, 0)
+        .to(stx.current.querySelector('.stx-t'), { scale: 3.2, duration: 1.1 * dur, ease: 'power3.in' }, 0)
+        .to(words, { opacity: 0, filter: 'blur(10px)', duration: 0.7 * dur, ease: 'power2.in', stagger: { each: 0.004, from: 'center' } }, 0.3 * dur)
+        .to({ p: 0 }, { p: 1, duration: 3.2 * dur, ease: 'none', onUpdate() { R.setIntro(this.targets()[0].p); } }, 0.55 * dur)
+        .to(root.current, { autoAlpha: 0, duration: 1.1 * dur, ease: 'power1.inOut' }, 0.6 * dur);
       function done() {
         bus.locked = false; body.classList.add('in3d'); teardown();
         if (typeof after === 'function') { const go = () => (stage.state === 'scene' ? stage.sitDown(after) : setTimeout(go, 100)); go(); }
@@ -306,8 +303,8 @@ export default function Intro({ engine, macEl }) {
       if (e.key === 'ArrowUp' || e.key === 'PageUp') { e.preventDefault(); V.ty = Math.max(0, V.ty - (e.key === 'ArrowUp' ? 140 : innerHeight * 0.8)); }
     };
     addEventListener('keydown', key);
-    window.__table = { V, SX };
-    return () => { clearInterval(ti); clearTimeout(safety); offP(); offR(); gsap.ticker.remove(tick); gsap.ticker.remove(stTick);
+    window.__table = { V, SX, PL }; window.__slow = k => gsap.globalTimeline.timeScale(k || 1 / 6);
+    return () => { clearInterval(ti); clearTimeout(safety); PC.kill(); offP(); offR(); gsap.ticker.remove(tick); gsap.ticker.remove(stTick);
       removeEventListener('resize', measure); removeEventListener('wheel', wheel); removeEventListener('wheel', wheelS); removeEventListener('keydown', key);
       removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
       removeEventListener('pointerdown', tdown); removeEventListener('pointermove', tmove); removeEventListener('pointerup', tup); removeEventListener('pointercancel', tup); };
@@ -436,15 +433,7 @@ export default function Intro({ engine, macEl }) {
         <div className="stx-foot mono"><span>{TOUCH ? 'Swipe up' : 'Scroll'} to continue</span><span className="stx-bar"><i /></span><button className="stx-skip" onClick={() => api.current.skip && api.current.skip()}>Skip →</button></div>
       </section>
 
-      <div id="ld" ref={ld}>
-        <div className="pl-top"><div className="brand"><span className="wmk">anastasia</span><span className="mu">Photographer · Warsaw</span></div><span className="mono mu">Developing · {N_SERIES} rolls</span></div>
-        <div className="pl-film"><div className="pl-strip">
-          {[...PRE, ...PRE].map((p, k) => (
-            <div key={k} className={'pl-fr' + (k >= PRE.length ? ' dup' : '')}><span className="en t"><b>{edgeNo(k % PRE.length)}</b>{k % 3 === 1 ? <i>ANASTASIA 400</i> : null}</span><img src={src(p, 480)} alt="" style={{ aspectRatio: `${p.w} / ${p.h}` }} /><span className="en b">▸ {edgeNo(k % PRE.length)}</span></div>
-          ))}
-        </div></div>
-        <div className="pl-bot"><span className="mono mu">Frame</span><span className="pl-n">00</span><span className="mono mu pl-of">/ 36</span></div>
-      </div>
+      <div id="ld" ref={ld} className={'v-' + PL}><PreMarkup v={PL} /></div>
 
       {box && <div id="lb" ref={lb} role="dialog" aria-modal="true" aria-label={`${bc.t}, photo ${box.i + 1} of ${bc.photos.length}`} onPointerDown={swDown} onPointerUp={swUp}>
         <div className="lb-bg" onClick={closeBox} />

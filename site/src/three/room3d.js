@@ -205,7 +205,7 @@ function resize() {
   const w = innerWidth, h = innerHeight;
   renderer.setSize(w, h, false); composer.setSize(w, h);
   if (cssRenderer) cssRenderer.setSize(w, h);
-  camera.aspect = w / h; camera.fov = w / h < 0.8 ? 66 : 48; camera.updateProjectionMatrix();
+  camera.aspect = w / h; camera.fov = camera.userData.fov0 = w / h < 0.8 ? 66 : 48; camera.updateProjectionMatrix();
   layoutLid();
   if (mode === 'inside') { screenPose(); camera.position.copy(screenCenter).addScaledVector(screenNormal, fitDist()); camera.lookAt(screenCenter); composer.render(); syncCss(); }
 }
@@ -245,9 +245,11 @@ function loop() {
     if (introP < 1) { // scroll intro: start pulled back and higher, glide in as the page reveals the room
       const e = 1 - Math.pow(1 - introP, 3), q = 1 - e;
       _back.copy(START).sub(LOOK0).setY(0).normalize();
-      camera.position.addScaledVector(_back, q * 0.85).add(_tmpUp.set(0, q * 0.32, 0));
-      _rt.crossVectors(_back, _up).normalize(); camera.position.addScaledVector(_rt, q * 0.25);
+      camera.position.addScaledVector(_back, q * 1.5).add(_tmpUp.set(0, q * 0.42, 0));
+      _rt.crossVectors(_back, _up).normalize(); camera.position.addScaledVector(_rt, q * 0.3);
     }
+    // a wider lens while far away that narrows as we glide in: reads as falling into the room
+    { const f = (camera.userData.fov0 ?? 48) + (introP < 1 ? (1 - (1 - Math.pow(1 - introP, 3))) * 16 : 0); if (Math.abs(camera.fov - f) > 0.01) { camera.fov = f; camera.updateProjectionMatrix(); } }
   } else if (mode === 'idle') {
     let tx, ty, tz;
     if (CFG.sway) { const R = CFG.sway.right, D = CFG.sway.depth, a = Math.sin(t * 0.13) * 0.06 + mouse.x * 0.14, d = Math.cos(t * 0.13) * 0.05;
