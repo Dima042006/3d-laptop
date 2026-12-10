@@ -451,3 +451,19 @@ a:hover .u::after,a:focus-visible .u::after{transform:scaleX(1);transform-origin
   .ct-row.open .ct-t{color:#ffd9d0}
   .ct-strip img{height:230px;width:auto;flex:none;border:6px solid #efebe3;background:#efebe3}
 }
+
+/* ---------- darkroom in 3D ---------- */
+.dk3{position:absolute;inset:0;background:#0c0606;overflow:hidden;touch-action:none}
+.dk3-c{position:absolute;inset:0;width:100%;height:100%;display:block}
+.dk3-data{position:absolute;left:24px;top:96px;pointer-events:none;color:#ffb3a6}
+.dk3-data > div{display:flex;flex-direction:column;gap:5px}
+.dk3-data .mu{color:rgba(255,122,102,.65)!important}
+.dk3-t{font-size:clamp(26px,3vw,46px);font-weight:600;letter-spacing:-.045em;line-height:1;color:#ffd9d0}
+.dk3-idx{position:absolute;left:24px;top:50%;transform:translateY(-30%);display:flex;flex-direction:column;gap:2px}
+.dk3-idx button{display:flex;align-items:center;gap:10px;height:22px;padding:0;background:none;border:0;cursor:pointer;color:rgba(255,140,120,.55);font:500 11px/1 inherit;font-family:inherit;text-align:left}
+.dk3-idx button i{width:14px;height:1px;background:currentColor;transition:width .35s}
+.dk3-idx button span{opacity:0;transform:translateX(-6px);transition:opacity .3s,transform .3s;white-space:nowrap}
+.dk3-idx:hover button span,.dk3-idx button.on span{opacity:1;transform:none}
+.dk3-idx button.on{color:#ffd2c8}
+.dk3-idx button.on i{width:30px}
+.dk3-sw{top:50%}
