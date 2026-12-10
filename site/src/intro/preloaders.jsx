@@ -5,9 +5,9 @@ import { CASES, src } from '../data/photos.js';
    Each exports markup + a controller: set(p) while loading (0…1), out(tl) adds its exit to a timeline
    and returns the time at which the light table should start to appear. */
 export const VARIANTS = ['iris', 'darkroom', 'instant', 'film'];
-export const pickVariant = () => {
+export const pickVariant = (def = 'iris') => {
   const q = new URLSearchParams(location.search).get('pl');
-  return VARIANTS.includes(q) ? q : 'iris';
+  return VARIANTS.includes(q) ? q : def;
 };
 
 const N = CASES.length;

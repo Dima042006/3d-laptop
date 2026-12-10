@@ -3,40 +3,22 @@ import { gsap } from '../lib/gsap.js';
 import { RM, TOUCH } from '../lib/device.js';
 import { bus } from '../lib/bus.js';
 import { stage } from '../os/stage.js';
-import { CASES, PHOTOS, src, srcSet } from '../data/photos.js';
+import { CASES, src, srcSet } from '../data/photos.js';
 import { INSTAGRAM, MAILTO, openFinder } from '../os/open.js';
 import { PreMarkup, preController, pickVariant } from './preloaders.jsx';
+import { LISTS, PAIR, pickList } from './lists/index.js';
 
-/* The contact sheet.
-   Preloader: a strip of negatives runs through the dark and develops frame by frame.
-   Then a light table switches on: every series is a strip of film laid on the glass, each frame the whole photo.
-   A loupe follows the cursor, a red grease pencil rings the frame you're over, click to see it big.
-   "Enter" → the table dims and a statement is scrubbed in → desktop: the 3D room · phones: the iPhone screen. */
-const N_PHOTOS = PHOTOS.length, N_SERIES = CASES.length;
+/* The intro shell: preloader → a case list (one of several versions, ?v=) → "Enter" → a statement scrubbed in →
+   desktop: a continuous dive into the 3D room · phones: straight into the iPhone screen.
+   The shell owns the preloader, header/footer, the big photo view, the statement and the way out. */
 const wawF = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Warsaw', hour: '2-digit', minute: '2-digit', hour12: false });
 const STATEMENT = ['Every photograph starts with light, a face and a moment.', 'Then a little grain, so it feels alive.',
   `Step inside — every series lives ${TOUCH ? 'in the phone' : 'on the laptop'}.`];
 const ENTER = TOUCH ? 'Open the portfolio' : 'Enter the studio';
-const rnd = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(7); // stable "random": the table looks the same every visit
-const LAY = CASES.map((c, ci) => ({ r: (rnd() - 0.5) * 2.4, gr: (rnd() - 0.5) * 5, dir: ci % 2 ? 1 : -1 }));
-const edgeNo = k => `${Math.floor(k / 2) + 1}${k % 2 ? 'A' : ''}`; // film edge numbers: 1, 1A, 2, 2A …
-const PL = pickVariant();
-
-/* a hand-drawn grease-pencil ring around a w×h frame */
-function ringPath(w, h) {
-  const r = () => (Math.random() - 0.5), cx = w / 2, cy = h / 2, rx = w / 2 + 14, ry = h / 2 + 12, n = 26, a0 = -Math.PI * 0.62 + r() * 0.4, pts = [];
-  for (let k = 0; k <= n + 3; k++) {
-    const a = a0 + (k / n) * Math.PI * 2.12, j = 1 + r() * 0.05 + (k > n ? 0.05 : 0);
-    const c = Math.cos(a), s = Math.sin(a), e = 0.42; // squircle-ish so it hugs a rectangle
-    pts.push([cx + Math.sign(c) * Math.pow(Math.abs(c), e) * rx * j, cy + Math.sign(s) * Math.pow(Math.abs(s), e) * ry * j]);
-  }
-  let d = `M${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
-  for (let k = 1; k < pts.length - 1; k++) { const m = [(pts[k][0] + pts[k + 1][0]) / 2, (pts[k][1] + pts[k + 1][1]) / 2]; d += ` Q${pts[k][0].toFixed(1)} ${pts[k][1].toFixed(1)} ${m[0].toFixed(1)} ${m[1].toFixed(1)}`; }
-  return d;
-}
+const V = pickList(), LIST = LISTS[V], PL = pickVariant(PAIR[V]);
 
 export default function Intro({ engine, macEl }) {
-  const root = useRef(null), ld = useRef(null), tbl = useRef(null), ui = useRef(null), lb = useRef(null), stx = useRef(null), lp = useRef(null), dim = useRef(null);
+  const root = useRef(null), ld = useRef(null), lst = useRef(null), ui = useRef(null), lb = useRef(null), stx = useRef(null), dim = useRef(null);
   const [studioP, setStudioP] = useState(TOUCH ? 1 : 0), [studioReady, setStudioReady] = useState(TOUCH);
   const [time, setTime] = useState(() => wawF.format(new Date()));
   const [box, setBox] = useState(null);
@@ -50,131 +32,14 @@ export default function Intro({ engine, macEl }) {
     const ti = setInterval(() => setTime(wawF.format(new Date())), 10000);
     const offP = bus.on('progress', p => setStudioP(p));
     const offR = bus.on('ready', () => { setStudioP(1); setStudioReady(true); });
+    const P = { t: 0, c: 0, on: false, auto: 0 };
+    const busy = () => !!api.current.box || P.on || !!api.current.entering;
 
-    /* ---------- the table: vertical scroll, strips slide sideways ---------- */
-    const T = tbl.current, sheet = T.querySelector('.sheet'), strips = [...T.querySelectorAll('.strip')];
-    const V = { y: 0, ty: 0, max: 0, on: false };
-    const SX = strips.map((el, k) => ({ el, film: el.querySelector('.film'), x: 0, tx: 0, min: 0, max: 0, w: 0, drift: LAY[k].dir }));
-    const measure = () => {
-      const W = innerWidth;
-      V.max = Math.max(0, sheet.offsetHeight - innerHeight);
-      for (const s of SX) {
-        s.w = s.film.scrollWidth;
-        const pad = mob ? 16 : 48;
-        if (s.w + pad * 2 <= W) s.min = s.max = (W - s.w) / 2;
-        else { s.min = W - s.w - pad; s.max = pad; }
-        if (!s.init) { s.init = true; s.x = s.tx = s.drift > 0 ? s.min + (s.max - s.min) * 0.8 : s.min + (s.max - s.min) * 0.2; }
-        s.tx = Math.min(s.max, Math.max(s.min, s.tx));
-      }
-      V.ty = Math.min(V.max, V.ty);
-    };
-    const imgs = [...T.querySelectorAll('.fr img')];
-    let loaded = 0;
-    const onImg = () => { loaded++; setLoad(loaded / imgs.length); };
-    measure();
-    addEventListener('resize', measure);
+    /* the case list */
+    const L = LIST.create(lst.current, { RMm, mob, busy, openBox: (ci, i) => openBox(ci, i), openSeries: ci => openSeriesNow(ci) });
+    api.current.L = L;
 
-    let last = performance.now();
-    const tick = () => {
-      const now = performance.now(), dt = Math.min(3, (now - last) / 16.67); last = now;
-      const l = 1 - Math.pow(1 - 0.09, dt);
-      const vy = V.ty - V.y; V.y += vy * l;
-      sheet.style.transform = `translate3d(0, ${(-V.y).toFixed(2)}px, 0)`;
-      for (const s of SX) {
-        // strips creep along the glass as you scroll, each its own way, and drift a little on their own
-        if (V.on && !s.drag && s.max > s.min) {
-          s.tx += (vy * 0.05 + (RMm ? 0 : 0.14)) * s.drift * dt;
-          if (s.tx >= s.max) { s.tx = s.max; s.drift = -1; } else if (s.tx <= s.min) { s.tx = s.min; s.drift = 1; }
-        }
-        s.x += (s.tx - s.x) * l;
-        s.film.style.transform = `translate3d(${s.x.toFixed(2)}px, 0, 0)`;
-      }
-      loupeTick(dt);
-    };
-    gsap.ticker.add(tick);
-
-    /* input: wheel / drag — vertical moves the table, horizontal slides the strip under the pointer */
-    const stripAt = y => SX.find(s => { const r = s.film.getBoundingClientRect(); return y >= r.top - 20 && y <= r.bottom + 20; });
-    const wheel = e => {
-      if (!V.on || api.current.box || P.on) return;
-      e.preventDefault();
-      const k = e.deltaMode === 1 ? 32 : 1, dx = (e.shiftKey ? e.deltaY : e.deltaX) * k, dy = e.shiftKey ? 0 : e.deltaY * k;
-      V.ty = Math.min(V.max, Math.max(0, V.ty + dy));
-      if (dx) { const s = stripAt(e.clientY); if (s) s.tx = Math.min(s.max, Math.max(s.min, s.tx - dx)); }
-    };
-    let pd = null;
-    const down = e => {
-      if (!V.on || api.current.box || P.on || e.target.closest('a,button')) return;
-      pd = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now(), axis: null, s: stripAt(e.clientY), vx: 0, vy: 0, moved: 0 };
-      api.current.dragged = false;
-    };
-    const lastPtr = { x: -999, y: -999, t: null };
-    const move = e => {
-      lastPtr.x = e.clientX; lastPtr.y = e.clientY; lastPtr.t = e.target;
-      if (!pd) return;
-      const dx = e.clientX - pd.x, dy = e.clientY - pd.y, now = performance.now(), dt = Math.max(8, now - pd.t);
-      pd.moved += Math.abs(dx) + Math.abs(dy);
-      if (!pd.axis && Math.hypot(e.clientX - pd.sx, e.clientY - pd.sy) > 6) pd.axis = Math.abs(e.clientX - pd.sx) > Math.abs(e.clientY - pd.sy) && pd.s ? 'x' : 'y';
-      if (pd.axis === 'x') { pd.s.drag = true; pd.s.tx = Math.min(pd.s.max + 60, Math.max(pd.s.min - 60, pd.s.tx + dx)); pd.s.x += dx * 0.6; pd.vx = dx / dt * 16; }
-      if (pd.axis === 'y') { V.ty = Math.min(V.max + 60, Math.max(-60, V.ty - dy)); V.y -= dy * 0.6; pd.vy = dy / dt * 16; }
-      pd.x = e.clientX; pd.y = e.clientY; pd.t = now;
-    };
-    const up = () => {
-      if (!pd) return;
-      if (pd.axis === 'x') { pd.s.drag = false; pd.s.tx = Math.min(pd.s.max, Math.max(pd.s.min, pd.s.tx + pd.vx * 12)); }
-      if (pd.axis === 'y') V.ty = Math.min(V.max, Math.max(0, V.ty - pd.vy * 14));
-      api.current.dragged = pd.moved > 8; pd = null;
-    };
-    addEventListener('wheel', wheel, { passive: false });
-    T.addEventListener('pointerdown', down);
-    addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
-
-    /* ---------- loupe + grease pencil ---------- */
-    const L = lp.current, Lg = L.querySelector('.lp-g');
-    const LO = { x: innerWidth / 2, y: innerHeight / 2, s: 0, img: null };
-    let ringed = null;
-    function ring(fr) {
-      if (ringed === fr) return;
-      if (ringed) { const old = ringed.querySelector('.gp-ring'); if (old) gsap.to(old, { opacity: 0, duration: 0.25, onComplete: () => old.remove() }); }
-      ringed = fr; if (!fr) return;
-      const im = fr.querySelector('img'), w = im.offsetWidth, h = im.offsetHeight;
-      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-      svg.setAttribute('class', 'gp-ring'); svg.setAttribute('viewBox', `-30 -30 ${w + 60} ${h + 60}`);
-      svg.style.width = w + 60 + 'px'; svg.style.height = h + 60 + 'px';
-      const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', ringPath(w, h)); svg.appendChild(p);
-      fr.querySelector('.fr-in').appendChild(svg);
-      const len = p.getTotalLength(); p.style.strokeDasharray = len; p.style.strokeDashoffset = len;
-      gsap.to(p, { strokeDashoffset: 0, duration: RMm ? 0 : 0.55, ease: 'power2.out' });
-    }
-    function loupeTick(dt) {
-      if (!V.on || api.current.box || P.on || TOUCH || pd) {
-        LO.s += (0 - LO.s) * 0.2; L.style.transform = `translate3d(${LO.x}px, ${LO.y}px, 0) scale(${LO.s.toFixed(3)})`;
-        if (!TOUCH && (P.on || !V.on)) ring(null);
-        return;
-      }
-      const fr = lastPtr.t && lastPtr.t.closest ? lastPtr.t.closest('.fr') : null, img = fr && fr.querySelector('img');
-      ring(fr);
-      const k = 1 - Math.pow(1 - 0.3, dt);
-      LO.x += (lastPtr.x - LO.x) * k; LO.y += (lastPtr.y - LO.y) * k;
-      LO.s += ((img ? 1 : 0) - LO.s) * Math.min(1, 0.16 * dt);
-      if (img) {
-        if (LO.img !== img) { LO.img = img; Lg.style.backgroundImage = `url(${img.dataset.big}), url(${img.currentSrc || img.src})`; }
-        const r = img.getBoundingClientRect(), Z = 2.6, D = L.offsetWidth, bw = r.width * Z, bh = r.height * Z;
-        Lg.style.backgroundSize = `${bw}px ${bh}px`;
-        Lg.style.backgroundPosition = `${(-(LO.x - r.left) * Z + D / 2).toFixed(1)}px ${(-(LO.y - r.top) * Z + D / 2).toFixed(1)}px`;
-      }
-      L.style.transform = `translate3d(${LO.x.toFixed(1)}px, ${LO.y.toFixed(1)}px, 0) scale(${LO.s.toFixed(3)})`;
-    }
-    T.addEventListener('pointerleave', () => { lastPtr.t = null; });
-    const click = e => {
-      if (api.current.dragged) { api.current.dragged = false; return; }
-      const fr = e.target.closest('.fr'); if (!fr || !V.on) return;
-      if (TOUCH) ring(fr);
-      setTimeout(() => openBox(+fr.dataset.ci, +fr.dataset.i, fr.querySelector('img')), TOUCH ? 300 : 0);
-    };
-    T.addEventListener('click', click);
-
-    /* ---------- preloader (variant picked with ?pl=) ---------- */
+    /* preloader */
     const el = ld.current, PC = preController(PL, el, RMm);
     const P0 = { p: 0 };
     const draw = () => PC.set(P0.p);
@@ -188,28 +53,28 @@ export default function Intro({ engine, macEl }) {
         gsap.to(P0, { p: 1, duration: 0.7, delay: Math.max(0, 2.4 - (performance.now() - t0) / 1000), ease: 'power2.inOut', onUpdate: draw, onComplete: lightsOn });
       }
     }
-    imgs.forEach(im => { if (im.complete && im.naturalWidth) onImg(); else { im.addEventListener('load', onImg, { once: true }); im.addEventListener('error', onImg, { once: true }); } });
-    const safety = setTimeout(() => { loaded = imgs.length; setLoad(1); }, 20000); // never hold anyone forever on a slow connection
+    if (L.images) {
+      const imgs = L.images(); let n = 0;
+      const one = () => setLoad(++n / imgs.length);
+      imgs.forEach(im => { if (im.complete && im.naturalWidth) one(); else { im.addEventListener('load', one, { once: true }); im.addEventListener('error', one, { once: true }); } });
+    } else L.load(p => setLoad(p)).then(() => setLoad(1));
+    const safety = setTimeout(() => setLoad(1), 20000); // never hold anyone forever on a slow connection
     PC.intro();
 
-    /* ---------- the light table switches on, strips are laid down ---------- */
     let lit = false;
     function lightsOn() {
       if (lit) return; lit = true; clearTimeout(safety);
-      measure();
-      if (RMm) { el.style.display = 'none'; PC.kill(); gsap.set(ui.current, { autoAlpha: 1 }); V.on = true; return; }
+      if (RMm) { el.style.display = 'none'; PC.kill(); gsap.set(ui.current, { autoAlpha: 1 }); L.reveal(gsap.timeline(), 0); L.setActive(true); return; }
       const tl = gsap.timeline(), t = PC.out(tl);
-      tl.add(() => { el.style.display = 'none'; }, '>')
-        .from(SX.map(s => s.el), { x: k => (LAY[k].dir > 0 ? -1 : 1) * innerWidth * 0.45, rotation: k => LAY[k].r * 5, autoAlpha: 0, duration: 1.3, stagger: 0.06, ease: 'aOut' }, t)
-        .from(T.querySelectorAll('.gp'), { autoAlpha: 0, duration: 0.6, stagger: 0.06 }, t + 0.55)
-        .fromTo(ui.current, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.8 }, t + 0.6)
+      tl.add(() => { el.style.display = 'none'; }, '>');
+      L.reveal(tl, t);
+      tl.fromTo(ui.current, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.8 }, t + 0.6)
         .from(ui.current.querySelectorAll('.rv'), { y: 14, duration: 1, stagger: 0.05, ease: 'aOut' }, t + 0.6)
-        .add(() => { V.on = true; }, t + 0.5);
+        .add(() => L.setActive(true), t + 0.5);
     }
 
-    /* ---------- Enter → the table dims, the statement is scrubbed in ---------- */
+    /* Enter → the list goes dark, the statement is scrubbed in */
     const words = [...stx.current.querySelectorAll('.w')], bar = stx.current.querySelector('.stx-bar i');
-    const P = { t: 0, c: 0, on: false, auto: 0 };
     const paint = () => {
       const n = words.length, c = P.c * 1.12;
       for (let k = 0; k < n; k++) { const a = Math.max(0, Math.min(1, (c - k / n) * n / 3.2)); words[k].style.opacity = 0.13 + a * 0.87; }
@@ -233,7 +98,7 @@ export default function Intro({ engine, macEl }) {
 
     api.current.enter = (after, direct) => {
       if (api.current.entering || !api.current.ready) return;
-      api.current.entering = true; V.on = false;
+      api.current.entering = true; L.setActive(false);
       api.current.after = after;
       if (direct || RMm) { finish(); return; }
       gsap.timeline()
@@ -246,15 +111,16 @@ export default function Intro({ engine, macEl }) {
     };
     api.current.skip = () => { if (P.on) { P.on = false; finish(); } };
 
-    /* ---------- out: desktop → the 3D room; phone → the iPhone screen ---------- */
     function finish() {
       const after = api.current.after;
       if (TOUCH) { gsap.to(stx.current, { autoAlpha: 0, duration: 0.45 }); toPhone(after); } else toRoom(after);
     }
-    function teardown() { gsap.ticker.remove(tick); gsap.ticker.remove(stTick); html.classList.remove('intro'); root.current.style.display = 'none'; }
+    let gone = false;
+    const kill = () => { if (!gone) { gone = true; L.destroy(); } };
+    function teardown() { gsap.ticker.remove(stTick); kill(); html.classList.remove('intro'); root.current.style.display = 'none'; }
     function toRoom(after) {
       // one continuous move forward: the words rush past the camera and the room comes out of the dark already gliding in
-      const dur = RMm ? 0.01 : 1, words = [...stx.current.querySelectorAll('.w')];
+      const dur = RMm ? 0.01 : 1;
       gsap.killTweensOf(stx.current);
       R.setHidden(false);
       gsap.set(stx.current, { autoAlpha: 1 });
@@ -293,39 +159,38 @@ export default function Intro({ engine, macEl }) {
         if (typeof after === 'function') setTimeout(after, 150);
       }
     }
+    function openSeriesNow(ci) { api.current.enter(() => openFinder({ sec: 'case:' + ci }), true); }
 
     const key = e => {
       if (api.current.box) return;
       if (P.on) { if (e.key === 'ArrowDown' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); scrub(0.12); } if (e.key === 'ArrowUp' || e.key === 'PageUp') scrub(-0.12); if (e.key === 'Enter' || e.key === 'Escape') api.current.skip(); return; }
-      if (!V.on) return;
-      if (e.key === 'Enter' && !(e.target.closest && e.target.closest('button,a'))) api.current.enter();
-      if (e.key === 'ArrowDown' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); V.ty = Math.min(V.max, V.ty + (e.key === 'ArrowDown' ? 140 : innerHeight * 0.8)); }
-      if (e.key === 'ArrowUp' || e.key === 'PageUp') { e.preventDefault(); V.ty = Math.max(0, V.ty - (e.key === 'ArrowUp' ? 140 : innerHeight * 0.8)); }
+      if (!lit || api.current.entering) return;
+      if (e.key === 'Enter' && !(e.target.closest && e.target.closest('button,a'))) { api.current.enter(); return; }
+      L.key && L.key(e);
     };
     addEventListener('keydown', key);
-    window.__table = { V, SX, PL }; window.__slow = k => gsap.globalTimeline.timeScale(k || 1 / 6);
-    return () => { clearInterval(ti); clearTimeout(safety); PC.kill(); offP(); offR(); gsap.ticker.remove(tick); gsap.ticker.remove(stTick);
-      removeEventListener('resize', measure); removeEventListener('wheel', wheel); removeEventListener('wheel', wheelS); removeEventListener('keydown', key);
-      removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+    window.__intro = { V, PL, L }; window.__slow = k => gsap.globalTimeline.timeScale(k || 1 / 6);
+    return () => { clearInterval(ti); clearTimeout(safety); PC.kill(); offP(); offR(); gsap.ticker.remove(stTick); kill();
+      removeEventListener('wheel', wheelS); removeEventListener('keydown', key);
       removeEventListener('pointerdown', tdown); removeEventListener('pointermove', tmove); removeEventListener('pointerup', tup); removeEventListener('pointercancel', tup); };
   }, []);
 
   useEffect(() => { api.current.ready = studioReady; }, [studioReady]);
 
-  /* ---------- lightbox: the whole photo, big ---------- */
-  const frameImg = (ci, i) => tbl.current && tbl.current.querySelector(`.fr[data-ci="${ci}"][data-i="${i}"] img`);
+  /* ---------- the big view: the whole photo ---------- */
+  const Lc = () => api.current.L;
   function fitRect(p) {
     const W = innerWidth, H = innerHeight, mob = W < 760;
     const mw = mob ? W - 24 : W * 0.78, mh = mob ? H - 210 : H - 190, s = Math.min(mw / p.w, mh / p.h);
     const w = p.w * s, h = p.h * s;
     return { left: (W - w) / 2, top: (mob ? 70 : 84) + (mh - h) / 2, width: w, height: h };
   }
-  function openBox(ci, i, fromEl) { api.current.from = fromEl; setBox({ ci, i }); }
+  function openBox(ci, i) { api.current.from = Lc().rectOf(ci, i); setBox({ ci, i });}
   function closeBox() {
     const b = api.current.box; if (!b) return;
-    const el = lb.current, img = el.querySelector('.lb-img'), f = frameImg(b.ci, b.i);
-    const done = () => { if (f) f.style.visibility = ''; api.current.box = null; setBox(null); };
-    const r = f && f.getBoundingClientRect();
+    const el = lb.current, img = el.querySelector('.lb-img');
+    const done = () => { Lc().hide(b.ci, b.i, false); api.current.box = null; setBox(null); };
+    const r = Lc().rectOf(b.ci, b.i);
     if (RM.matches || !r || r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) { gsap.to(el, { autoAlpha: 0, duration: 0.25, onComplete: done }); return; }
     const cur = img.getBoundingClientRect();
     gsap.to(el.querySelectorAll('.lb-ui'), { autoAlpha: 0, duration: 0.2 });
@@ -335,8 +200,7 @@ export default function Intro({ engine, macEl }) {
   function step(d) {
     const b = api.current.box; if (!b) return;
     const c = CASES[b.ci], i = (b.i + d + c.photos.length) % c.photos.length;
-    const f0 = frameImg(b.ci, b.i); if (f0) f0.style.visibility = '';
-    const f1 = frameImg(b.ci, i); if (f1) f1.style.visibility = 'hidden';
+    Lc().hide(b.ci, b.i, false); Lc().hide(b.ci, i, true);
     setBox({ ...b, i, swap: d });
   }
   useEffect(() => {
@@ -345,12 +209,12 @@ export default function Intro({ engine, macEl }) {
     Object.assign(img.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
     api.current.box = box;
     if (box.swap !== undefined) { gsap.fromTo(img, { opacity: 0, x: 24 * box.swap }, { opacity: 1, x: 0, duration: 0.5, ease: 'aOut' }); return; }
-    const f = api.current.from;
+    const s = api.current.from;
     gsap.set(el, { autoAlpha: 1 });
     gsap.fromTo(el.querySelector('.lb-bg'), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.5 });
     gsap.fromTo(el.querySelectorAll('.lb-ui'), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.5, delay: 0.35 });
-    if (f && !RM.matches) {
-      const s = f.getBoundingClientRect(); f.style.visibility = 'hidden';
+    if (s && !RM.matches) {
+      Lc().hide(box.ci, box.i, true);
       gsap.fromTo(img, { x: s.left - r.left, y: s.top - r.top, scaleX: s.width / r.width, scaleY: s.height / r.height, opacity: 1 },
         { x: 0, y: 0, scaleX: 1, scaleY: 1, duration: 0.75, ease: 'aInOut' });
     } else gsap.fromTo(img, { opacity: 0 }, { opacity: 1, x: 0, y: 0, scaleX: 1, scaleY: 1, duration: 0.3 });
@@ -368,7 +232,7 @@ export default function Intro({ engine, macEl }) {
   const swUp = e => { const s = sw.current; sw.current = null; if (!s) return; const dx = e.clientX - s.x, dy = e.clientY - s.y; if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) step(dx < 0 ? 1 : -1); else if (dy > 90) closeBox(); };
   const openSeries = () => {
     const b = api.current.box; if (!b || !api.current.ready) return; const ci = b.ci;
-    const f = frameImg(b.ci, b.i); if (f) f.style.visibility = ''; api.current.box = null;
+    Lc().hide(b.ci, b.i, false); api.current.box = null;
     gsap.to(lb.current, { autoAlpha: 0, duration: 0.3, onComplete: () => setBox(null) });
     api.current.enter(() => openFinder({ sec: 'case:' + ci }), true);
   };
@@ -381,34 +245,11 @@ export default function Intro({ engine, macEl }) {
       <i className="pill-p" style={{ transform: `scaleX(${studioReady ? 1 : studioP})` }} />
     </button>
   );
-  let fno = 0;
+  const Markup = LIST.Markup;
 
   return (
-    <div id="intro" ref={root}>
-      <div className="lt" ref={tbl}>
-        <div className="sheet">
-          {CASES.map((c, ci) => (
-            <section key={c.id} className="strip" style={{ '--r': LAY[ci].r + 'deg', '--gr': LAY[ci].gr + 'deg' }} aria-label={`${c.t}, ${c.photos.length} photographs`}>
-              <h2 className="gp">{c.t} <span>’{String(c.year).slice(2)}</span></h2>
-              <div className="film">
-                {c.photos.map((p, i) => {
-                  const k = fno++;
-                  return (
-                    <figure key={p.id} className="fr" data-ci={ci} data-i={i}>
-                      <span className="en t"><b>{edgeNo(k)}</b>{k % 3 === 1 ? <i>ANASTASIA 400</i> : null}</span>
-                      <div className="fr-in"><img src={src(p, 480)} srcSet={srcSet(p)} sizes={TOUCH ? '45vw' : '320px'} data-big={src(p, 1600)} alt={`${c.t} — ${i + 1}`} draggable="false"
-                        style={{ aspectRatio: `${p.w} / ${p.h}`, backgroundImage: p.blur ? `url(${p.blur})` : undefined }} /></div>
-                      <span className="en b">▸ {edgeNo(k)}</span>
-                    </figure>
-                  );
-                })}
-              </div>
-            </section>
-          ))}
-          <div className="sheet-end"><p className="gp">that’s the whole roll</p>{enterBtn('end')}</div>
-        </div>
-      </div>
-      <div className="lp" ref={lp} aria-hidden="true"><div className="lp-g" /></div>
+    <div id="intro" ref={root} className={`v-${V} th-${LIST.theme || 'light'}`}>
+      <div className="lst" ref={lst}><Markup enterBtn={enterBtn} /></div>
       <div className="lt-dim" ref={dim} />
 
       <div className="iui" ref={ui}>
@@ -421,9 +262,9 @@ export default function Intro({ engine, macEl }) {
           </nav>
         </header>
         <div className="ibot">
-          <p className="rv mono mu">{TOUCH ? `${N_SERIES} rolls · ${N_PHOTOS} frames · tap one` : `Scroll the table · drag a strip · ${N_SERIES} rolls · ${N_PHOTOS} frames`}</p>
+          <p className="rv mono mu">{LIST.hint}</p>
           <div className="rv pills">{enterBtn('')}</div>
-          <p className="rv mono mu r">{TOUCH ? 'Tap' : 'Click'} a frame to see it whole</p>
+          <p className="rv mono mu r">{TOUCH ? 'Tap' : 'Click'} a photo to see it whole</p>
         </div>
       </div>
 
