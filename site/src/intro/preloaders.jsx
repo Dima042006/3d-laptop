@@ -4,7 +4,7 @@ import { CASES, src } from '../data/photos.js';
 /* Four preloaders to choose from — pick with ?pl=iris | darkroom | instant | film
    Each exports markup + a controller: set(p) while loading (0…1), out(tl) adds its exit to a timeline
    and returns the time at which the light table should start to appear. */
-export const VARIANTS = ['iris', 'darkroom', 'instant', 'film'];
+export const VARIANTS = ['soft', 'iris', 'darkroom', 'instant', 'film'];
 export const pickVariant = (def = 'iris') => {
   const q = new URLSearchParams(location.search).get('pl');
   return VARIANTS.includes(q) ? q : def;
@@ -16,6 +16,7 @@ const PRE = Array.from({ length: 22 }, (_, k) => CASES[k % N].photos[Math.floor(
 const FLASH = CASES.flatMap(c => c.photos.slice(0, 2));
 const HERO_DARK = CASES[6].photos[0];   // Once Upon a Time
 const HERO_INSTANT = CASES[4].photos[0]; // Colors of Her
+const SOFT = [CASES[2].photos[0], CASES[9].photos[0], CASES[10].photos[0], CASES[4].photos[0], CASES[6].photos[0], CASES[2].photos[2], CASES[9].photos[2]];
 const STOPS = ['22', '16', '11', '8', '5.6', '4', '2.8', '2', '1.4'];
 const BLADES = 9;
 
@@ -25,6 +26,14 @@ const Brand = ({ right }) => (
 
 /* ---------------- markup ---------------- */
 export function PreMarkup({ v }) {
+  if (v === 'soft') return (
+    <div className="pl pl-soft">
+      <div className="sp-frame"><img alt="" src={src(SOFT[0], 960)} /><img alt="" /></div>
+      <p className="sp-name" aria-label="Anastasia">{'Anastasia'.split('').map((c, k) => <span key={k}>{c}</span>)}</p>
+      <div className="sp-meta"><span>Portrait &amp; fashion photography</span><span className="sp-n"><span className="pl-n">00</span></span></div>
+      <i className="sp-line"><b /></i>
+    </div>
+  );
   if (v === 'iris') return (
     <div className="pl pl-iris">
       <div className="ir">
@@ -84,6 +93,40 @@ export function preController(v, el, RMm) {
   const chrome = () => qa('.pl-top > *, .pl-bot > *');
   const intro = () => gsap.from(chrome(), { autoAlpha: 0, y: 10, duration: 0.8, stagger: 0.06, ease: 'aOut', delay: 0.15 });
   const killers = [];
+
+  if (v === 'soft') {
+    // a quiet, light screen: the name writes itself in, photographs dissolve one into another in a frame that takes each photo's shape
+    const fr = q('.sp-frame'), [a, b] = qa('.sp-frame img'), line = q('.sp-line b'), letters = qa('.sp-name span');
+    const H = () => innerHeight * (innerWidth < 760 ? 0.36 : 0.42);
+    const size = p => { fr.style.height = H() + 'px'; fr.style.width = (H() * p.w / p.h) + 'px'; };
+    size(SOFT[0]);
+    let k = 0, front = a, back = b;
+    const next = () => {
+      k = (k + 1) % SOFT.length; const p = SOFT[k];
+      back.src = src(p, 960);
+      const go = () => { size(p); gsap.fromTo(back, { opacity: 0, scale: 1.04 }, { opacity: 1, scale: 1, duration: 1.4, ease: 'power2.out' }); gsap.to(front, { opacity: 0, duration: 1.4, ease: 'power2.out' }); [front, back] = [back, front]; };
+      back.decode ? back.decode().then(go, go) : go();
+    };
+    const flick = setInterval(next, RMm ? 3000 : 1700);
+    killers.push(() => clearInterval(flick));
+    return {
+      intro() {
+        gsap.fromTo(letters, { autoAlpha: 0, y: 18, filter: 'blur(8px)' }, { autoAlpha: 1, y: 0, filter: 'blur(0px)', duration: 1.3, stagger: 0.07, ease: 'power3.out', delay: 0.2 });
+        gsap.from(fr, { autoAlpha: 0, y: 20, duration: 1.4, ease: 'power3.out' });
+        gsap.from(qa('.sp-meta > *, .sp-line'), { autoAlpha: 0, duration: 1, stagger: 0.1, delay: 0.6 });
+      },
+      set(p) { cnt.textContent = String(Math.round(p * 100)).padStart(2, '0'); line.style.transform = `scaleX(${p})`; },
+      out(tl) {
+        tl.add(() => killers.forEach(f => f()), 0)
+          .to(letters, { autoAlpha: 0, y: -14, filter: 'blur(6px)', duration: 0.7, stagger: 0.035, ease: 'power2.in' }, 0)
+          .to(qa('.sp-meta > *, .sp-line'), { autoAlpha: 0, duration: 0.5 }, 0)
+          .to(fr, { autoAlpha: 0, scale: 0.97, y: -10, duration: 0.9, ease: 'power2.inOut' }, 0.1)
+          .to(el, { autoAlpha: 0, duration: 0.8, ease: 'power1.inOut' }, 0.55);
+        return 0.7;
+      },
+      kill() { killers.forEach(f => f()); }
+    };
+  }
 
   if (v === 'iris') {
     const blades = qa('.ir-b'), ir = q('.ir'), hole = q('.ir-hole'), img = hole.querySelector('img'), stopEl = cnt.querySelector('b'), marks = qa('.ir-scale span');

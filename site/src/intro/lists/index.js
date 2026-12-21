@@ -6,13 +6,14 @@ import * as tray from './tray.jsx';
 import * as catalog from './catalog.jsx';
 import * as viewfinder from './viewfinder.jsx';
 import * as wall from './wall.jsx';
+import * as soft from './soft.jsx';
 
-/* versions of the case list — pick with ?v=darkroom | index | tray | lines | iris | table | wall
+/* versions of the case list — pick with ?v=soft | darkroom | index | tray | lines | iris | table | wall
    darkroom = the 3D room with drying lines on desktop; phones get the 2D lines (no 3D on phones) */
-export const LISTS = { darkroom: TOUCH ? lines : dryroom, index: catalog, tray, lines, iris: viewfinder, table, wall };
+export const LISTS = { soft, darkroom: TOUCH ? lines : dryroom, index: catalog, tray, lines, iris: viewfinder, table, wall };
 // the preloader that belongs with each list (override with ?pl=)
-export const PAIR = { darkroom: 'darkroom', index: 'darkroom', tray: 'darkroom', lines: 'darkroom', iris: 'iris', table: 'iris', wall: 'film' };
+export const PAIR = { soft: 'soft', darkroom: 'darkroom', index: 'darkroom', tray: 'darkroom', lines: 'darkroom', iris: 'iris', table: 'iris', wall: 'film' };
 export const pickList = () => {
   const q = new URLSearchParams(location.search).get('v');
-  return LISTS[q] ? q : 'darkroom';
+  return LISTS[q] ? q : 'soft';
 };
