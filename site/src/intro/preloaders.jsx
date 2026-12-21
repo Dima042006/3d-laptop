@@ -4,7 +4,7 @@ import { CASES, src } from '../data/photos.js';
 /* Four preloaders to choose from — pick with ?pl=iris | darkroom | instant | film
    Each exports markup + a controller: set(p) while loading (0…1), out(tl) adds its exit to a timeline
    and returns the time at which the light table should start to appear. */
-export const VARIANTS = ['soft', 'iris', 'darkroom', 'instant', 'film'];
+export const VARIANTS = ['pilot', 'soft', 'iris', 'darkroom', 'instant', 'film'];
 export const pickVariant = (def = 'iris') => {
   const q = new URLSearchParams(location.search).get('pl');
   return VARIANTS.includes(q) ? q : def;
@@ -26,6 +26,14 @@ const Brand = ({ right }) => (
 
 /* ---------------- markup ---------------- */
 export function PreMarkup({ v }) {
+  if (v === 'pilot') return (
+    <div className="pl pl-ap">
+      <span className="ap-pl-l">Portfolio · 2026</span>
+      <div className="ap-pl-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.6l1.2-1.8h5.4L15.9 6h1.6A2.5 2.5 0 0 1 20 8.5v8A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5z" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" /><circle cx="12" cy="12.6" r="3.4" fill="none" stroke="currentColor" strokeWidth="1.7" /></svg><i className="ap-pl-ring" /></div>
+      <span className="ap-pl-r">Anastasia</span>
+      <span className="ap-pl-n"><span className="pl-n">00</span>%</span>
+    </div>
+  );
   if (v === 'soft') return (
     <div className="pl pl-soft">
       <div className="sp-frame"><img alt="" src={src(SOFT[0], 960)} /><img alt="" /></div>
@@ -94,6 +102,23 @@ export function preController(v, el, RMm) {
   const intro = () => gsap.from(chrome(), { autoAlpha: 0, y: 10, duration: 0.8, stagger: 0.06, ease: 'aOut', delay: 0.15 });
   const killers = [];
 
+  if (v === 'pilot') {
+    const ic = q('.ap-pl-ic'), ring = q('.ap-pl-ring'), sides = qa('.ap-pl-l, .ap-pl-r, .ap-pl-n');
+    return {
+      intro() {
+        gsap.fromTo(ic, { scale: 0.6, autoAlpha: 0, filter: 'blur(10px)' }, { scale: 1, autoAlpha: 1, filter: 'blur(0px)', duration: 1.2, ease: 'power3.out' });
+        gsap.fromTo(sides, { autoAlpha: 0, filter: 'blur(12px)' }, { autoAlpha: 1, filter: 'blur(0px)', duration: 1.4, stagger: 0.12, delay: 0.3, ease: 'power2.out' });
+      },
+      set(p) { cnt.textContent = String(Math.round(p * 100)).padStart(2, '0'); ring.style.setProperty('--p', (p * 360).toFixed(1) + 'deg'); },
+      out(tl) {
+        tl.to(sides, { autoAlpha: 0, filter: 'blur(10px)', duration: 0.6, stagger: 0.05 }, 0)
+          .to(ic, { scale: 0.85, autoAlpha: 0, filter: 'blur(6px)', duration: 0.7, ease: 'power2.in' }, 0.15)
+          .to(el, { autoAlpha: 0, duration: 0.5 }, 0.6);
+        return 0.5;
+      },
+      kill() {}
+    };
+  }
   if (v === 'soft') {
     // a quiet, light screen: the name writes itself in, photographs dissolve one into another in a frame that takes each photo's shape
     const fr = q('.sp-frame'), [a, b] = qa('.sp-frame img'), line = q('.sp-line b'), letters = qa('.sp-name span');
