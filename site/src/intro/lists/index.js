@@ -13,7 +13,7 @@ import * as pilot from './pilot.jsx';
    darkroom = the 3D room with drying lines on desktop; phones get the 2D lines (no 3D on phones) */
 export const LISTS = { pilot, soft, darkroom: TOUCH ? lines : dryroom, index: catalog, tray, lines, iris: viewfinder, table, wall };
 // the preloader that belongs with each list (override with ?pl=)
-export const PAIR = { pilot: 'pilot', soft: 'soft', darkroom: 'darkroom', index: 'darkroom', tray: 'darkroom', lines: 'darkroom', iris: 'iris', table: 'iris', wall: 'film' };
+export const PAIR = { pilot: 'soft', soft: 'soft', darkroom: 'darkroom', index: 'darkroom', tray: 'darkroom', lines: 'darkroom', iris: 'iris', table: 'iris', wall: 'film' };
 export const pickList = () => {
   const q = new URLSearchParams(location.search).get('v');
   return LISTS[q] ? q : 'pilot';
