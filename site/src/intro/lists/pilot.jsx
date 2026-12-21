@@ -22,10 +22,11 @@ const SCENES = {
 };
 // photos (series, frame) that circle her head
 const ORBIT = [[2, 0], [9, 0], [0, 0], [4, 1], [6, 0], [10, 0], [1, 0], [7, 0], [11, 0], [3, 0]];
+// each step shows three stories (series index, frame)
 const STEPS = [
-  { t: 'Tell me your idea', d: 'We talk about the mood, the place and how you want to feel when you see the photographs.' },
-  { t: 'The shoot', d: 'A calm, unhurried session — in the studio, at home or outdoors. I guide every pose, you just stay yourself.' },
-  { t: 'Your photographs', d: 'Carefully edited and delivered to your private online gallery — yours to keep, print and share.' }
+  { t: 'Tell me your idea', d: 'We talk about the mood, the place and how you want to feel when you see the photographs.', cs: [[9, 0], [2, 1], [6, 0]] },
+  { t: 'The shoot', d: 'A calm, unhurried session — in the studio, at home or outdoors. I guide every pose, you just stay yourself.', cs: [[0, 0], [4, 0], [10, 0]] },
+  { t: 'Your photographs', d: 'Carefully edited and delivered to your private online gallery — yours to keep, print and share.', cs: [[1, 0], [7, 0], [11, 0]] }
 ];
 
 const VERT = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
@@ -91,8 +92,10 @@ void main(){
   vec2 f = (px - (floor(px / uCell) + 0.5) * uCell) / uCell;
   float lum = dot(col, vec3(0.299, 0.587, 0.114));
   col += vec3(0.05, 0.045, 0.04) * step(length(f), 0.09) * (1.0 - smoothstep(0.02, 0.12, lum)) * min(1.0, uIn * 2.0) * (1.0 - uQ);
+  // where the wings have broken away the canvas turns see-through, and the wall of photographs behind shows
+  float a = kQ >= 1.0 ? 0.0 : kQ > 0.0 ? clamp(max(col.r, max(col.g, col.b)) * 6.0, 0.0, 1.0) : 1.0;
   col += (h(px + uT) - 0.5) * 0.035;
-  gl_FragColor = vec4(col, 1.0);
+  gl_FragColor = vec4(col * a, a);
   #include <colorspace_fragment>
 }`;
 
@@ -103,11 +106,13 @@ const LogoIcon = () => (
 export function Markup() {
   return (
     <div className={'ap ap-' + MODE}>
+      {MODE === 'wall' && <div className="ap-wallfix"><canvas className="ap-wall-c" aria-label={`A wall of ${PHOTOS.length} photographs — drag to explore, click one to see it whole`} /><div className="ap-wall-fade" aria-hidden="true" /></div>}
       <canvas className="ap-gl" aria-hidden="true" />
       <div className="ap-orbit" aria-hidden="true">
         {ORBIT.map(([ci, i], k) => { const ph = CASES[ci].photos[i]; return <img key={k} className="ap-ph" src={src(ph, 480)} alt="" draggable="false" style={{ aspectRatio: `${ph.w} / ${ph.h}` }} />; })}
       </div>
 
+      <div className="ap-wall-tip" aria-hidden="true"><b /><i /></div>
       <div className="ap-scroll">
         <section className="ap-pin">
           <div className="ap-stick">
@@ -122,50 +127,23 @@ export function Markup() {
               <div className="ap-pills">{STEPS.map((s, k) => <button key={k} data-step={k}><span className="n">{String(k + 1).padStart(2, '0')}</span><span className="s">Step {String(k + 1).padStart(2, '0')}</span></button>)}</div>
               <div className="ap-stext">{STEPS.map((s, k) => <div key={k} className="ap-st" data-k={k}><b>{s.t}</b><p>{s.d}</p></div>)}</div>
             </div>
+            <div className="ap-scases">
+              {STEPS.map((s, k) => (
+                <div key={k} className="ap-sc" data-k={k}>
+                  {s.cs.map(([ci, i]) => { const ph = CASES[ci].photos[i]; return (
+                    <figure key={ci}><img src={src(ph, 480)} alt={`${CASES[ci].t}`} draggable="false" data-ci={ci} data-i={i} style={{ aspectRatio: `${ph.w} / ${ph.h}` }} /><figcaption>{CASES[ci].t}</figcaption></figure>
+                  ); })}
+                </div>
+              ))}
+            </div>
+            {MODE === 'wall' && <header className="ap-wall-h" id="ap-stories"><p className="ap-kick">Stories</p><h2>{PHOTOS.length} photographs.<br />Drag to wander.</h2><button className="ap-up" data-act="top">↑ Back to top</button></header>}
             {MODE === 'dive' && <p className="ap-dive-cue" aria-hidden="true">Keep scrolling — into the studio</p>}
             <div className="ap-side" aria-hidden="true">{Array.from({ length: 5 }, (_, k) => <i key={k} />)}</div>
           </div>
         </section>
 
-        {MODE === 'wall' && <>
-          <section className="ap-wall" id="ap-stories">
-            <canvas className="ap-wall-c" aria-label={`A wall of ${PHOTOS.length} photographs — drag to explore, click one to see it whole`} />
-            <div className="ap-wall-fade" aria-hidden="true" />
-            <header className="ap-wall-h"><p className="ap-kick">Stories</p><h2>{PHOTOS.length} photographs.<br />Drag to wander.</h2></header>
-            <div className="ap-wall-tip" aria-hidden="true"><b /><i /></div>
-          </section>
-
-          <section className="ap-about" id="ap-about">
-            <figure className="ap-rv"><img src={asset(SCENES.cam.src + '-1200.webp')} alt={AUTHOR.name} loading="lazy" draggable="false" style={{ aspectRatio: `${SCENES.cam.w} / ${SCENES.cam.h}` }} /></figure>
-            <div className="ap-rv">
-              <p className="ap-kick">About</p>
-              <h2>Hi, I’m {AUTHOR.name}.</h2>
-              <p>{AUTHOR.bio}</p>
-              <p className="ap-mu">{AUTHOR.role} · {AUTHOR.city} · {AUTHOR.open}</p>
-              <p className="ap-links"><a href={AUTHOR.instagram} target="_blank" rel="noopener"><span className="u">Instagram</span></a><a href={`mailto:${AUTHOR.email}`}><span className="u">{AUTHOR.email}</span></a></p>
-            </div>
-          </section>
-
-          <footer className="ap-foot">
-            <div className="ap-glow" aria-hidden="true" />
-            <p className="ap-kick">Ready when you are</p>
-            <button className="ap-enter big" data-act="enter"><span>Enter the studio</span><i>→</i></button>
-            <div className="ap-huge" aria-hidden="true">{AUTHOR.name}</div>
-            <div className="ap-fl"><span>© 2026 {AUTHOR.name} Photography</span><a href={AUTHOR.instagram} target="_blank" rel="noopener">Instagram</a><a href={`mailto:${AUTHOR.email}`}>Email</a></div>
-          </footer>
-        </>}
       </div>
 
-      <header className="ap-top">
-        <div className="ap-tl"><button className="ap-logo" aria-label={`${AUTHOR.name} — top`} data-act="top"><LogoIcon /></button><button className="ap-menu-b" data-act="menu" aria-expanded="false"><i /><span>Menu</span></button></div>
-        <div className="ap-tr"><span className="ap-note"><i />Photography by {AUTHOR.name}</span><a className="ap-book" href={`mailto:${AUTHOR.email}?subject=${encodeURIComponent('Photo shoot')}`}>Book a shoot</a></div>
-      </header>
-      <nav className="ap-menu" aria-label="Menu">
-        <button data-go="top">Home</button>
-        {MODE === 'wall' && <><button data-go="ap-stories">Stories</button><button data-go="ap-about">About</button></>}
-        <button data-act="enter">The studio</button>
-        <a href={AUTHOR.instagram} target="_blank" rel="noopener">Instagram</a>
-      </nav>
     </div>
   );
 }
@@ -177,9 +155,10 @@ export function create(T, ctx) {
   const phs = [...T.querySelectorAll('.ap-ph')];
   const hero = T.querySelector('.ap-hero'), word = T.querySelector('.ap-word'), steps = T.querySelector('.ap-steps'), shade = T.querySelector('.ap-shade');
   const sts = [...T.querySelectorAll('.ap-st')], pills = [...T.querySelectorAll('.ap-pills button')], side = [...T.querySelectorAll('.ap-side i')];
-  const menu = T.querySelector('.ap-menu'), menuB = T.querySelector('.ap-menu-b'), diveCue = T.querySelector('.ap-dive-cue');
+  const diveCue = T.querySelector('.ap-dive-cue'), scs = [...T.querySelectorAll('.ap-sc')], wallH = T.querySelector('.ap-wall-h'), wallFix = T.querySelector('.ap-wallfix');
 
-  const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: false, alpha: false });
+  const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: false, alpha: true });
+  renderer.setClearColor(0x000000, 0);
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), scene = new THREE.Scene();
   const blank = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); blank.needsUpdate = true;
@@ -203,14 +182,20 @@ export function create(T, ctx) {
 
   /* the wall of photographs (wall variant) */
   let G = null, wallOn = false, wallShown = false;
-  const wallEl = T.querySelector('.ap-wall'), tip = T.querySelector('.ap-wall-tip');
-  if (wallEl) {
+  const tip = T.querySelector('.ap-wall-tip');
+  if (wallFix) {
     G = createGrid(T.querySelector('.ap-wall-c'), PHOTOS, { src, touch: TOUCH, wheel: false, follow: 2.2 });
     G.onHover = t => {
       if (t) { tip.querySelector('b').textContent = CASES[t.p.ci].t; tip.querySelector('i').textContent = `${CASES[t.p.ci].kind} · ${CASES[t.p.ci].year}`; }
-      tip.classList.toggle('on', !!t); G.S && (wallEl.style.cursor = t ? 'pointer' : '');
+      tip.classList.toggle('on', !!t);
     };
   }
+  const wallWheel = e => {
+    if (!wallOn) return; e.preventDefault();
+    if (e.deltaY < 0 && Math.abs(e.deltaY) > Math.abs(e.deltaX)) sc.scrollTop += e.deltaY * 1.4;
+    else G.nudge(-e.deltaX, -e.deltaY);
+  };
+  if (G) T.querySelector('.ap-wall-c').addEventListener('wheel', wallWheel, { passive: false });
   const tipMove = e => { if (tip) tip.style.transform = `translate(${e.clientX + 16}px, ${e.clientY + 18}px)`; };
   addEventListener('pointermove', tipMove);
 
@@ -231,14 +216,16 @@ export function create(T, ctx) {
     const rA = rectFor(SCENES.hero, -S.mx * 10, -S.my * 6, 1.04 + seg(p, 0, 0.2) * 0.25), rB = rectFor(SCENES.cam, -S.mx * 10, -S.my * 6);
     U.uRA.value.set(rA.x, rA.y, rA.w, rA.h); U.uRB.value.set(rB.x, rB.y, rB.w, rB.h);
     U.uP.value = seg(p, 0.14, 0.36); U.uIn.value = S.intro; U.uT.value = (t % 10);
-    U.uQ.value = MODE === 'dive' ? seg(p, 0.84, 0.97) : 0;
+    U.uQ.value = seg(p, 0.84, 0.97);
+    cv.style.visibility = U.uQ.value >= 1 ? 'hidden' : 'visible';
     const out = seg(p, 0.03, 0.14);
     hero.style.opacity = 1 - out; hero.style.transform = `translate3d(0, ${(-out * 40).toFixed(1)}px, 0)`;
     word.style.opacity = 1 - out; word.style.transform = `translate3d(0, ${(out * 60).toFixed(1)}px, 0)`;
-    const sIn = seg(p, 0.38, 0.46) * (MODE === 'dive' ? 1 - seg(p, 0.8, 0.86) : 1);
+    const sIn = seg(p, 0.38, 0.46) * (1 - seg(p, 0.8, 0.86));
     steps.style.opacity = sIn; shade.style.opacity = mob ? Math.max(sIn, 1 - out) : sIn; steps.style.pointerEvents = sIn > 0.5 ? 'auto' : 'none';
-    const st = p < 0.56 ? 0 : p < 0.72 ? 1 : 2;
-    if (st !== stepNow) { stepNow = st; sts.forEach((e, k) => e.classList.toggle('on', k === st)); pills.forEach((e, k) => e.classList.toggle('on', k === st)); }
+    const st = p < 0.54 ? 0 : p < 0.67 ? 1 : 2;
+    if (st !== stepNow) { stepNow = st; sts.forEach((e, k) => e.classList.toggle('on', k === st)); pills.forEach((e, k) => e.classList.toggle('on', k === st)); scs.forEach((e, k) => e.classList.toggle('on', k === st)); }
+    T.querySelector('.ap-scases').style.opacity = sIn.toFixed(3);
     side.forEach((e, k) => e.classList.toggle('on', Math.min(4, Math.floor(p * 4.999)) === k));
     if (diveCue) diveCue.style.opacity = (seg(p, 0.8, 0.84) * (1 - seg(p, 0.9, 0.95))).toFixed(3);
     // the dive: once the wings are gone, straight into the studio
@@ -260,24 +247,25 @@ export function create(T, ctx) {
       el.style.transform = `translate3d(${(cx + x).toFixed(1)}px, ${(cy + y + Math.sin(t * 0.8 + k) * 4).toFixed(1)}px, 0) translate(-50%, -50%) rotateY(${(sx * -38).toFixed(1)}deg) scale(${(depth * zoom ** 0.5).toFixed(3)})`;
     });
     if (!pinGone) renderer.render(scene, cam);
-    // the wall: shown (and loaded) once it nears the screen; interactive while on screen
+    // the wall: lies behind the wings, shows through as they break into pixels; ours to drag once they are gone
     if (G) {
-      const r = wallEl.getBoundingClientRect(), near = r.top < innerHeight * 1.5 && r.bottom > -innerHeight * 0.5;
-      if (near && !wallShown) { wallShown = true; G.setRevealOrder(); gsap.to(G.S, { reveal: 1, duration: RMm ? 0.01 : 2, ease: 'power2.out' }); G.upgrade(); }
-      wallOn = r.top < innerHeight * 0.5 && r.bottom > innerHeight * 0.5;
+      if (p > 0.8 && !wallShown) { wallShown = true; G.setRevealOrder(); gsap.to(G.S, { reveal: 1, duration: RMm ? 0.01 : 2.2, ease: 'power2.out' }); G.upgrade(); }
+      wallFix.style.visibility = p > 0.8 ? 'visible' : 'hidden';
+      const on = p > 0.95;
+      if (on !== wallOn) { wallOn = on; sc.style.pointerEvents = on ? 'none' : ''; wallH.style.pointerEvents = on ? 'auto' : 'none'; }
+      wallH.style.opacity = seg(p, 0.92, 0.98).toFixed(3);
       G.interactive = S.on && wallOn && !ctx.busy();
       if (!G.interactive) tip.classList.remove('on');
     }
   };
 
   const go = id => { const el = id === 'top' ? null : T.querySelector('#' + id); sc.scrollTo({ top: el ? el.offsetTop : 0, behavior: RMm ? 'auto' : 'smooth' }); };
-  const toggleMenu = v => { S.menu = v ?? !S.menu; menu.classList.toggle('on', S.menu); menuB.setAttribute('aria-expanded', S.menu ? 'true' : 'false'); };
   const click = e => {
     if (!S.on) return;
     const a = e.target.closest('[data-act]'), g = e.target.closest('[data-go]'), sp = e.target.closest('[data-step]'), im = e.target.closest('img[data-ci]');
-    if (g) { toggleMenu(false); go(g.dataset.go); return; }
-    if (a) { const act = a.dataset.act; if (act === 'menu') toggleMenu(); else if (act === 'top') go('top'); else if (act === 'enter') { toggleMenu(false); ctx.enter(); } return; }
-    if (sp) { const max = pin.offsetHeight - innerHeight; sc.scrollTo({ top: max * [0.5, 0.66, 0.8][+sp.dataset.step], behavior: 'smooth' }); return; }
+    if (g) { go(g.dataset.go); return; }
+    if (a) { const act = a.dataset.act; if (act === 'top') go('top'); else if (act === 'enter') ctx.enter(); return; }
+    if (sp) { const max = pin.offsetHeight - innerHeight; sc.scrollTo({ top: max * [0.47, 0.6, 0.74][+sp.dataset.step], behavior: 'smooth' }); return; }
     if (e.target.classList.contains('ap-wall-c') && G && G.interactive && !G.wasDrag()) { const t2 = G.pick(e.clientX, e.clientY); if (t2) openBox(t2.p.ci, t2.p.i); return; }
     if (im) openBox(+im.dataset.ci, +im.dataset.i);
   };
@@ -296,19 +284,17 @@ export function create(T, ctx) {
     },
     reveal(tl, t) {
       tl.to(S, { intro: 1, duration: RMm ? 0.01 : 2.4, ease: 'power2.inOut' }, t)
-        .fromTo(T.querySelectorAll('.ap-top > *'), { autoAlpha: 0, y: -10 }, { autoAlpha: 1, y: 0, duration: 0.8, stagger: 0.08, ease: 'aOut' }, t + 0.8)
         .fromTo(T.querySelectorAll('.ap-hero > *'), { autoAlpha: 0, y: 24, filter: 'blur(8px)' }, { autoAlpha: 1, y: 0, filter: 'blur(0px)', duration: 1.2, stagger: 0.1, ease: 'power3.out' }, t + 1)
         .fromTo(T.querySelector('.ap-big'), { yPercent: 40, autoAlpha: 0 }, { yPercent: 0, autoAlpha: 1, duration: 1.4, ease: 'power3.out' }, t + 1.2)
         .fromTo(T.querySelector('.ap-word .ap-enter'), { scale: 0.8, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, duration: 0.9, ease: 'back.out(1.6)' }, t + 1.6);
     },
     setActive(v) { S.on = v; },
-    rectOf(ci, i) { const t2 = tileOf(ci, i); if (!t2 || !t2.mesh.visible || !wallOn) return null; return G.rectOf(t2); },
-    hide(ci, i, h) { const t2 = tileOf(ci, i); if (t2) t2.hidden = h; },
+    rectOf(ci, i) { if (wallOn) { const t2 = tileOf(ci, i); return t2 && t2.mesh.visible ? G.rectOf(t2) : null; } const im = T.querySelector(`.ap-sc.on img[data-ci="${ci}"][data-i="${i}"]`); return im ? im.getBoundingClientRect() : null; },
+    hide(ci, i, h) { const t2 = tileOf(ci, i); if (t2) t2.hidden = h; const im = T.querySelector(`.ap-sc.on img[data-ci="${ci}"][data-i="${i}"]`); if (im) im.style.visibility = h ? 'hidden' : ''; },
     key(e) {
-      if (e.key === 'Escape' && S.menu) { toggleMenu(false); return true; }
       const st = 160, m = { ArrowLeft: [st, 0], ArrowRight: [-st, 0] }[e.key];
       if (m && G && G.interactive) { e.preventDefault(); G.nudge(m[0], m[1]); return true; }
     },
-    destroy() { io.disconnect(); gsap.ticker.remove(tick); removeEventListener('resize', resize); removeEventListener('pointermove', move); removeEventListener('pointermove', tipMove); renderer.dispose(); renderer.forceContextLoss && renderer.forceContextLoss(); G && G.destroy(); }
+    destroy() { io.disconnect(); gsap.ticker.remove(tick); removeEventListener('resize', resize); removeEventListener('pointermove', move); removeEventListener('pointermove', tipMove); G && T.querySelector('.ap-wall-c').removeEventListener('wheel', wallWheel); renderer.dispose(); renderer.forceContextLoss && renderer.forceContextLoss(); G && G.destroy(); }
   };
 }
