@@ -21,10 +21,11 @@ const SCENES = {
   cam: { src: 'photos/nastya/angel', w: 1717, h: 2576, focus: [0.46, 0.47] }
 };
 // photos (series, frame) that circle her head
-const ORBIT = [[9, 0], [0, 0], [6, 0], [2, 0], [10, 0], [4, 1]];
+const ORBIT = [[9, 0], [0, 0], [6, 0], [2, 0], [10, 0], [4, 1], [11, 0]];
 // where each sits round her face, in units of R (x right, y down), and how big; never over the face itself
-const SPOTS = [[-1.3, -0.6, 1], [-1.5, 0.3, 0.86], [-1.05, 1.0, 0.92], [1.25, -0.75, 0.9], [1.5, 0.15, 1], [1.15, 0.95, 0.86]];
-const SPOTS_M = [[-0.8, -0.55, 1], [0.82, -0.3, 0.9], [-0.84, 0.45, 0.9], [0.8, 0.6, 1]];
+// scattered round her face, never over it: x, y in units of R (y down), size, tilt in degrees, depth for the parallax
+const SPOTS = [[-1.6, -0.9, 0.78, -6, 1.4], [-0.95, -0.25, 1.08, 3, 0.7], [-1.75, 0.45, 0.66, -2, 1.7], [-1.2, 1.15, 0.95, 7, 1.0], [1.3, -1.0, 1.12, 4, 0.8], [1.05, 0.28, 0.72, -7, 1.5], [1.7, 0.85, 1.0, 2, 1.1]];
+const SPOTS_M = [[-0.82, -0.7, 0.85, -6, 1.3], [0.78, -0.32, 1.05, 5, 0.8], [-0.9, 0.42, 1.0, 3, 1.0], [0.86, 0.75, 0.8, -4, 1.5]];
 // each step shows three stories (series index, frame)
 const STEPS = [
   { t: 'Tell me your idea', d: 'We talk about the mood, the place and how you want to feel when you see the photographs.', cs: [[9, 0], [2, 1], [6, 0]] },
@@ -123,12 +124,12 @@ export function Markup() {
               <div className="ap-tick" aria-hidden="true"><div>{[...CASES, ...CASES].map((c, k) => <span key={k}>{c.t}</span>)}</div></div>
               <h1>Photographs<br />that feel like you.</h1>
               <p>Portraits, editorial and fashion photography in Warsaw — by {AUTHOR.name}.</p>
+              <button className="ap-studio" data-act="enter" aria-label="Enter the 3D studio">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6.5h14v9H5z" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" /><path d="M3 18h18" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
+                <span>Enter the studio</span><i>→</i>
+              </button>
             </div>
             <div className="ap-word"><span className="ap-big">{AUTHOR.name}</span></div>
-            <button className="ap-studio" data-act="enter" aria-label="Enter the 3D studio">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6.5h14v9H5z" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" /><path d="M3 18h18" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
-              <span>Enter the studio</span><i>→</i>
-            </button>
             <div className="ap-shade" aria-hidden="true" />
             <div className="ap-steps">
               <div className="ap-pills">{STEPS.map((s, k) => <button key={k} data-step={k}><span className="n">{String(k + 1).padStart(2, '0')}</span><span className="s">Step {String(k + 1).padStart(2, '0')}</span></button>)}</div>
@@ -138,7 +139,7 @@ export function Markup() {
               {STEPS.map((s, k) => (
                 <div key={k} className="ap-sc" data-k={k}>
                   {s.cs.map(([ci, i]) => { const ph = CASES[ci].photos[i]; return (
-                    <figure key={ci}><img src={src(ph, 480)} alt={`${CASES[ci].t}`} draggable="false" data-ci={ci} data-i={i} style={{ aspectRatio: `${ph.w} / ${ph.h}` }} /><figcaption>{CASES[ci].t}</figcaption></figure>
+                    <figure key={ci}><img src={src(ph, 960)} alt={`${CASES[ci].t}`} draggable="false" data-ci={ci} data-i={i} /></figure>
                   ); })}
                 </div>
               ))}
@@ -191,7 +192,7 @@ export function create(T, ctx) {
   let G = null, wallOn = false, wallShown = false;
   const tip = T.querySelector('.ap-wall-tip');
   if (wallFix) {
-    G = createGrid(T.querySelector('.ap-wall-c'), PHOTOS, { src, touch: TOUCH, wheel: false, follow: 2.2 });
+    G = createGrid(T.querySelector('.ap-wall-c'), PHOTOS, { src, touch: TOUCH, wheel: false, follow: 2.2, radius: 0 });
     G.onHover = t => {
       if (t) { tip.querySelector('b').textContent = CASES[t.p.ci].t; tip.querySelector('i').textContent = `${CASES[t.p.ci].kind} · ${CASES[t.p.ci].year}`; }
       tip.classList.toggle('on', !!t);
@@ -228,7 +229,7 @@ export function create(T, ctx) {
     const out = seg(p, 0.03, 0.14);
     hero.style.opacity = 1 - out; hero.style.transform = `translate3d(0, ${(-out * 40).toFixed(1)}px, 0)`;
     word.style.opacity = 1 - out; word.style.transform = `translate3d(0, ${(out * 60).toFixed(1)}px, 0)`;
-    studio.style.opacity = (seg(S.intro, 0.6, 1) * (1 - seg(p, 0.85, 0.92))).toFixed(3); studio.style.pointerEvents = p < 0.88 ? 'auto' : 'none';
+    studio.style.pointerEvents = out < 0.5 ? 'auto' : 'none';
     const sIn = seg(p, 0.38, 0.46) * (1 - seg(p, 0.8, 0.86));
     steps.style.opacity = sIn; shade.style.opacity = mob ? Math.max(sIn, 1 - out) : sIn; steps.style.pointerEvents = sIn > 0.5 ? 'auto' : 'none';
     const st = p < 0.54 ? 0 : p < 0.67 ? 1 : 2;
@@ -244,12 +245,13 @@ export function create(T, ctx) {
     const R = mob ? W * 0.5 : Math.min(W * 0.17, H * 0.3, 270), cx = rA.fx, cy = rA.fy + (mob ? 0 : R * 0.05);
     phs.forEach((el, k) => {
       if (k >= sp.length) { el.style.opacity = '0'; return; }
-      const [ux, uy, sz] = sp[k], d = 0.6 + sz * 0.5;
-      const bob = Math.sin(t * 0.7 + k * 1.7) * 6, sway = Math.cos(t * 0.5 + k) * 3;
-      const x = cx + ux * R * (1 + gone * 0.6) - S.mx * 14 * d + sway, y = cy + uy * R * (1 + gone * 0.4) - S.my * 10 * d + bob - gone * 60;
-      const appear = ease(Math.min(1, Math.max(0, S.intro * 1.6 - 0.5 - k * 0.07)));
+      const [ux, uy, sz, rot, d] = sp[k], f1 = 0.45 + (k * 0.37) % 0.5, f2 = 0.3 + (k * 0.53) % 0.45;
+      const bob = Math.sin(t * f1 + k * 1.7) * (4 + k % 3 * 3), sway = Math.cos(t * f2 + k * 2.3) * (3 + k % 2 * 4);
+      const x = cx + ux * R * (1 + gone * 0.7) - S.mx * 12 * d + sway, y = cy + uy * R * (1 + gone * 0.5) - S.my * 9 * d + bob - gone * 70 * d;
+      const appear = ease(Math.min(1, Math.max(0, S.intro * 1.6 - 0.5 - ((k * 3) % 7) * 0.06)));
       el.style.opacity = (appear * (1 - gone)).toFixed(3);
-      el.style.transform = `translate3d(${x.toFixed(1)}px, ${(y + (1 - appear) * 30).toFixed(1)}px, 0) translate(-50%, -50%) rotate(${(ux * 2.2 + Math.sin(t * 0.4 + k) * 0.8).toFixed(2)}deg) scale(${(sz * (0.92 + 0.08 * appear)).toFixed(3)})`;
+      el.style.zIndex = d < 1 ? 3 : 1;
+      el.style.transform = `translate3d(${x.toFixed(1)}px, ${(y + (1 - appear) * 30).toFixed(1)}px, 0) translate(-50%, -50%) rotate(${(rot + Math.sin(t * f2 + k) * 1.2 + gone * rot).toFixed(2)}deg) scale(${(sz * (0.9 + 0.1 * appear)).toFixed(3)})`;
     });
     if (!pinGone) renderer.render(scene, cam);
     // the wall: lies behind the wings, shows through as they break into pixels; ours to drag once they are gone

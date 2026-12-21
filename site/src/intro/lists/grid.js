@@ -35,7 +35,7 @@ void main(){
 const mod = (a, n) => ((a % n) + n) % n;
 const BLANK = new THREE.DataTexture(new Uint8Array([20, 20, 20, 255]), 1, 1); BLANK.needsUpdate = true;
 
-export function createGrid(canvas, photos, { src, touch = false, wheel = true, follow = 0 } = {}) {
+export function createGrid(canvas, photos, { src, touch = false, wheel = true, follow = 0, radius = null } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
   renderer.setClearColor(0x0c0c0b, 1);
@@ -74,7 +74,7 @@ export function createGrid(canvas, photos, { src, touch = false, wheel = true, f
       let c = 0; for (let k = 1; k < S.cols; k++) if (colH[k] < colH[c] - 1) c = k;
       t.col = c; t.w = S.colW; t.h = S.colW * t.p.h / t.p.w; t.y = colH[c]; colH[c] += t.h + S.gap;
       t.mat.uniforms.uSize.value.set(t.w, t.h);
-      t.mat.uniforms.uRad.value = mob ? 3 : 4;
+      t.mat.uniforms.uRad.value = radius ?? (mob ? 3 : 4);
       t.mesh.scale.set(t.w, t.h, 1);
     }
     S.colH = colH;
