@@ -65,6 +65,8 @@ void main(){
   }
   if (kI <= 0.0 || kQ >= 1.0) discard;
   if (L < 0.15 && on < 0.5) discard;
+  // the photo crops her hair at its top edge: let it melt into the dark instead of ending in a line
+  c.a *= smoothstep(1.0, 0.86, vUv.y) * smoothstep(0.0, 0.05, vUv.x) * smoothstep(1.0, 0.95, vUv.x);
   if (c.a < 0.04) discard;
   // a breath of shading from the volume
   c.rgb *= 0.88 + 0.16 * vZ;
