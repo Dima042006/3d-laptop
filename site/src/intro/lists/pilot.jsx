@@ -28,9 +28,12 @@ const SPOTS = [[-1.1, -0.95, 1.0, -5, 1.2], [-1.25, 0.8, 1.12, 4, 0.8], [1.35, -
 const SPOTS_M = [[-0.8, -0.05, 1.0, -5, 1.2], [0.78, -0.55, 1.05, 5, 0.8], [0.82, 0.45, 0.9, -4, 1.4]];
 // each step shows three stories (series index, frame)
 const STEPS = [
-  { t: 'Tell me your idea', d: 'We talk about the mood, the place and how you want to feel when you see the photographs.', cs: [[9, 0], [2, 1], [6, 0]] },
-  { t: 'The shoot', d: 'A calm, unhurried session — in the studio, at home or outdoors. I guide every pose, you just stay yourself.', cs: [[0, 0], [4, 0], [10, 0]] },
-  { t: 'Your photographs', d: 'Carefully edited and delivered to your private online gallery — yours to keep, print and share.', cs: [[1, 0], [7, 0], [11, 0]] }
+  { n: 'The idea', t: 'Tell me your idea', d: 'It starts with a conversation. We talk about the mood, the place and the story — and how you want to feel when you first see the photographs.',
+    l: ['Mood board together', 'Location & styling', 'Date that suits you'], cs: [[9, 0], [2, 1], [6, 0]] },
+  { n: 'The shoot', t: 'A calm, unhurried shoot', d: 'In the studio, at home or outdoors. I guide every pose and every look, so you can simply stay yourself and enjoy it.',
+    l: ['Gentle direction', 'Natural light or studio', '1–3 hours'], cs: [[0, 0], [4, 0], [10, 0]] },
+  { n: 'The photographs', t: 'Your photographs', d: 'Carefully edited, one by one, and delivered to your private online gallery — yours to keep, print and share.',
+    l: ['Hand-retouched', 'Private online gallery', 'Ready in 2 weeks'], cs: [[1, 0], [7, 0], [11, 0]] }
 ];
 
 const VERT = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
@@ -133,7 +136,14 @@ export function Markup() {
             <div className="ap-shade" aria-hidden="true" />
             <div className="ap-steps">
               <div className="ap-pills">{STEPS.map((s, k) => <button key={k} data-step={k}><span className="n">{String(k + 1).padStart(2, '0')}</span><span className="s">Step {String(k + 1).padStart(2, '0')}</span></button>)}</div>
-              <div className="ap-stext">{STEPS.map((s, k) => <div key={k} className="ap-st" data-k={k}><b>{s.t}</b><p>{s.d}</p></div>)}</div>
+              <div className="ap-stext">{STEPS.map((s, k) => (
+                <div key={k} className="ap-st" data-k={k}>
+                  <span className="ap-st-n">{String(k + 1).padStart(2, '0')} — {s.n}</span>
+                  <b>{s.t}</b>
+                  <p>{s.d}</p>
+                  <ul>{s.l.map(x => <li key={x}>{x}</li>)}</ul>
+                </div>
+              ))}</div>
             </div>
             <div className="ap-scases">
               {STEPS.map((s, k) => (
