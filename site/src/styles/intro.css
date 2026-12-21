@@ -621,7 +621,7 @@ a:hover .u::after,a:focus-visible .u::after{transform:scaleX(1);transform-origin
 
 .ap-scroll{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;z-index:2;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 .ap-scroll::-webkit-scrollbar{display:none}
-.ap-pin{position:relative;height:720vh}
+.ap-pin{position:relative;height:620vh}
 .ap-stick{position:sticky;top:0;height:100vh;pointer-events:none}
 .ap-stick button,.ap-stick a{pointer-events:auto}
 .ap-hero{position:absolute;left:3.2vw;top:19vh;max-width:430px}
@@ -817,3 +817,17 @@ a:hover .u::after,a:focus-visible .u::after{transform:scaleX(1);transform-origin
 #intro.th-pilot .dk-print img{background:#f4f1ea}
 #intro.th-pilot .pl-dark .pl-top,#intro.th-pilot .pl-dark .pl-bot{color:#f2efea}
 #intro.th-pilot .pl-dark .mu{color:rgba(242,239,234,.5)!important}
+
+/* pilot: the wall of photographs and the dive variant */
+.ap-wall{position:relative;height:100vh;background:#000;overflow:hidden;touch-action:pan-y}
+.ap-wall-c{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab}
+.ap-wall-c.dragging{cursor:grabbing}
+.ap-wall-fade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(#000,rgba(0,0,0,0) 22%,rgba(0,0,0,0) 80%,#000)}
+.ap-wall-h{position:absolute;left:3.2vw;top:9vh;pointer-events:none;z-index:2}
+.ap-wall-h h2{margin:.35em 0 0;font-size:clamp(28px,3.2vw,52px);font-weight:500;letter-spacing:-.035em;line-height:1;text-shadow:0 2px 30px rgba(0,0,0,.8)}
+.ap-wall-tip{position:fixed;left:0;top:0;z-index:20;pointer-events:none;display:flex;flex-direction:column;gap:2px;padding:8px 11px;border-radius:10px;background:rgba(20,20,20,.72);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:#f2efea;font-size:12px;opacity:0;transition:opacity .2s}
+.ap-wall-tip.on{opacity:1}
+.ap-wall-tip i{font-style:normal;color:rgba(242,239,234,.55);font-size:11px}
+.ap-dive .ap-pin{height:700vh}
+.ap-dive-cue{position:absolute;left:50%;bottom:8vh;transform:translateX(-50%);margin:0;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:rgba(242,239,234,.7);opacity:0;white-space:nowrap}
+@media (max-width:760px){.ap-wall-h{left:20px;top:7vh}}

@@ -36,7 +36,7 @@ export default function Intro({ engine, macEl }) {
     const busy = () => !!api.current.box || P.on || !!api.current.entering;
 
     /* the case list */
-    const L = LIST.create(lst.current, { RMm, mob, busy, openBox: (ci, i) => openBox(ci, i), openSeries: ci => openSeriesNow(ci), enter: () => api.current.enter && api.current.enter() });
+    const L = LIST.create(lst.current, { RMm, mob, busy, openBox: (ci, i) => openBox(ci, i), openSeries: ci => openSeriesNow(ci), enter: direct => api.current.enter && api.current.enter(undefined, direct) });
     api.current.L = L;
 
     /* preloader */

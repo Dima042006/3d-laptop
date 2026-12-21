@@ -35,7 +35,7 @@ void main(){
 const mod = (a, n) => ((a % n) + n) % n;
 const BLANK = new THREE.DataTexture(new Uint8Array([20, 20, 20, 255]), 1, 1); BLANK.needsUpdate = true;
 
-export function createGrid(canvas, photos, { src, touch = false } = {}) {
+export function createGrid(canvas, photos, { src, touch = false, wheel = true, follow = 0 } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
   renderer.setClearColor(0x0c0c0b, 1);
@@ -155,7 +155,13 @@ export function createGrid(canvas, photos, { src, touch = false } = {}) {
     drag = null; canvas.classList.remove('dragging');
     S.tgt.x += lastV.x * 14; S.tgt.y += lastV.y * 14;
   };
-  canvas.addEventListener('wheel', onWheel, { passive: false });
+  if (wheel) canvas.addEventListener('wheel', onWheel, { passive: false });
+  // drift toward wherever the cursor is, while it is over the wall
+  const F = { x: 0, y: 0, on: false };
+  if (follow && !touch) {
+    canvas.addEventListener('pointermove', e => { const r = canvas.getBoundingClientRect(); F.x = (e.clientX - r.left) / r.width * 2 - 1; F.y = (e.clientY - r.top) / r.height * 2 - 1; F.on = true; });
+    canvas.addEventListener('pointerleave', () => { F.on = false; });
+  }
   canvas.addEventListener('pointerdown', onDown);
   addEventListener('pointermove', onMove);
   addEventListener('pointerup', onUp); addEventListener('pointercancel', onUp);
@@ -194,6 +200,7 @@ export function createGrid(canvas, photos, { src, touch = false } = {}) {
     raf = requestAnimationFrame(frame);
     const dt = Math.min(3, (now - last) / 16.67); last = now;
     const l = 1 - Math.pow(1 - 0.085, dt);
+    if (follow && F.on && !drag && interactive) { const dz = v => Math.sign(v) * Math.max(0, Math.abs(v) - 0.25) / 0.75; S.tgt.x -= dz(F.x) * follow * dt; S.tgt.y += dz(F.y) * follow * dt; }
     S.cur.x += (S.tgt.x - S.cur.x) * l; S.cur.y += (S.tgt.y - S.cur.y) * l;
     const speed = Math.hypot(S.tgt.x - S.cur.x, S.tgt.y - S.cur.y);
     S.kExtra += (Math.min(0.14, speed * 0.0009) - S.kExtra) * 0.12 * dt;
