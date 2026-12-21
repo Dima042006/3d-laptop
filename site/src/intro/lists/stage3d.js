@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { buildCamera } from './camera3d.js';
+import { MeshSurfaceSampler } from 'three/examples/jsm/math/MeshSurfaceSampler.js';
 
 /* One 3D scene for the whole opening of the pilot page. Units are metres; her head is at the origin.
    Front: the real portrait, cut out and given a little volume from a depth map, with photographs circling her head
@@ -218,6 +219,66 @@ export function createStage(canvas, { portrait, ring, sheetCanvas, mob }) {
   camObj.scale.setScalar(0.1); camObj.position.set(camX, camY, camZ); back.add(camObj);
   limb([camX + 0.058, camY + 0.042, camZ + 0.005], [camX + 0.038, camY + 0.048, camZ + 0.014], 0.0075, 0.0065, skin);       // finger on the shutter
 
+  /* her figure as a cloud of glowing dots (the camera stays solid): sample the shapes above, then drop them */
+  const DV = `
+  attribute vec3 aCol; attribute vec3 aN; attribute float aR;
+  uniform float uB, uT, uScale, uSize;
+  varying vec3 vC; varying float vA;
+  void main(){
+    float k = clamp(uB * 1.7 - aR * 0.7, 0.0, 1.0); k = k * k * (3.0 - 2.0 * k);
+    vec3 scatter = (vec3(fract(aR * 91.7), fract(aR * 53.3), fract(aR * 17.9)) - 0.5) * 0.9;
+    vec3 p = position + scatter * (1.0 - k) + aN * sin(uT * 1.3 + aR * 40.0) * 0.0012;
+    vec4 wp = modelMatrix * vec4(p, 1.0);
+    vec3 N = normalize(mat3(modelMatrix) * aN), V = normalize(cameraPosition - wp.xyz);
+    float rim = pow(1.0 - abs(dot(N, V)), 2.2);
+    float lam = max(dot(N, normalize(vec3(0.5, 0.7, 0.9))), 0.0);
+    vC = aCol * (0.55 + 0.55 * lam + 0.7 * rim);
+    vA = k;
+    vec4 mv = viewMatrix * wp;
+    gl_Position = projectionMatrix * mv;
+    gl_PointSize = max(1.0, uSize * uScale / -mv.z * (0.75 + 0.5 * fract(aR * 7.31)));
+  }`;
+  const DF = `
+  varying vec3 vC; varying float vA;
+  void main(){
+    vec2 q = gl_PointCoord - 0.5; float d = length(q);
+    if (d > 0.5 || vA < 0.01) discard;
+    gl_FragColor = vec4(vC, vA * smoothstep(0.5, 0.2, d));
+    #include <colorspace_fragment>
+  }`;
+  const dotsU = { uB: { value: 0 }, uT: { value: 0 }, uScale: { value: 1 }, uSize: { value: mob ? 0.0014 : 0.0011 } };
+  const dots = (() => {
+    back.updateMatrixWorld(true);
+    const parts = []; let total = 0;
+    back.traverse(o => {
+      if (!o.isMesh) return; let c = o; while (c) { if (c === camObj) return; c = c.parent; }
+      const smp = new MeshSurfaceSampler(o).build(), w = o === head ? 0.12 : o.material === skin ? 1.6 : o.material === cloth ? 0.5 : 1.3, area = smp.distribution[smp.distribution.length - 1] * w;
+      parts.push({ o, smp, area }); total += area;
+    });
+    const NPTS = mob ? 55000 : 110000, pos = new Float32Array(NPTS * 3), nor = new Float32Array(NPTS * 3), col = new Float32Array(NPTS * 3), rnd = new Float32Array(NPTS);
+    const P = new THREE.Vector3(), N = new THREE.Vector3(), nm = new THREE.Matrix3();
+    const HAIR = [new THREE.Color(0x3a2418), new THREE.Color(0x6e4630), new THREE.Color(0xc48a62)], SKIN = new THREE.Color(0xe0a585), CLOTH = new THREE.Color(0x3a3a40);
+    let i = 0;
+    for (const { o, smp, area } of parts) {
+      const n = Math.round(NPTS * area / total); nm.getNormalMatrix(o.matrixWorld);
+      const kind = o.material === skin ? 1 : o.material === cloth ? 2 : 0;
+      for (let k = 0; k < n && i < NPTS; k++, i++) {
+        smp.sample(P, N); P.applyMatrix4(o.matrixWorld); N.applyMatrix3(nm).normalize();
+        pos.set([P.x, P.y, P.z], i * 3); nor.set([N.x, N.y, N.z], i * 3);
+        const r = Math.random(), c = kind === 1 ? SKIN.clone().multiplyScalar(0.85 + r * 0.3) : kind === 2 ? CLOTH : (r > 0.88 ? HAIR[2] : r > 0.45 ? HAIR[1] : HAIR[0]);
+        col.set([c.r, c.g, c.b], i * 3); rnd[i] = Math.random();
+      }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos.subarray(0, i * 3), 3));
+    geo.setAttribute('aN', new THREE.BufferAttribute(nor.subarray(0, i * 3), 3));
+    geo.setAttribute('aCol', new THREE.BufferAttribute(col.subarray(0, i * 3), 3));
+    geo.setAttribute('aR', new THREE.BufferAttribute(rnd.subarray(0, i), 1));
+    parts.forEach(({ o }) => { o.parent.remove(o); o.geometry.dispose(); });
+    const m = new THREE.Points(geo, new THREE.ShaderMaterial({ vertexShader: DV, fragmentShader: DF, uniforms: dotsU, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+    m.frustumCulled = false; scene.add(m); return m;
+  })();
+
   // light for the back: rim lights from in front of her (so her silhouette glows), a soft key, the screen's own glow
   const rimA = new THREE.SpotLight(0xffd9c2, 0, 4, 0.7, 0.6); rimA.position.set(0.5, 0.45, 1.1); rimA.target.position.set(0, -0.05, 0); scene.add(rimA, rimA.target);
   const rimB = new THREE.SpotLight(0xc8d6ff, 0, 4, 0.7, 0.6); rimB.position.set(-0.6, 0.25, 0.9); rimB.target.position.set(0, -0.05, 0); scene.add(rimB, rimB.target);
@@ -279,6 +340,9 @@ export function createStage(canvas, { portrait, ring, sheetCanvas, mob }) {
       // the back lights come up as we arrive behind her
       const b = sm((orbit - 0.42) / 0.4);
       back.visible = orbit > 0.3;
+      dots.visible = orbit > 0.12;
+      dotsU.uB.value = sm((orbit - 0.14) / 0.5); dotsU.uT.value = t;
+      dotsU.uScale.value = H / (2 * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2))) * Math.min(renderer.getPixelRatio(), 2);
       rimA.intensity = 16 * b; rimB.intensity = 7 * b; key.intensity = 0.5 * b; glow.intensity = 0.5 * b;
       scene.environmentIntensity = 0.1 * b;
       renderer.render(scene, cam);
