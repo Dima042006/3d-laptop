@@ -21,7 +21,10 @@ const SCENES = {
   cam: { src: 'photos/nastya/angel', w: 1717, h: 2576, focus: [0.46, 0.47] }
 };
 // photos (series, frame) that circle her head
-const ORBIT = [[2, 0], [9, 0], [0, 0], [4, 1], [6, 0], [10, 0], [1, 0], [7, 0], [11, 0], [3, 0]];
+const ORBIT = [[9, 0], [0, 0], [6, 0], [2, 0], [10, 0], [4, 1]];
+// where each sits round her face, in units of R (x right, y down), and how big; never over the face itself
+const SPOTS = [[-1.3, -0.6, 1], [-1.5, 0.3, 0.86], [-1.05, 1.0, 0.92], [1.25, -0.75, 0.9], [1.5, 0.15, 1], [1.15, 0.95, 0.86]];
+const SPOTS_M = [[-0.8, -0.55, 1], [0.82, -0.3, 0.9], [-0.84, 0.45, 0.9], [0.8, 0.6, 1]];
 // each step shows three stories (series index, frame)
 const STEPS = [
   { t: 'Tell me your idea', d: 'We talk about the mood, the place and how you want to feel when you see the photographs.', cs: [[9, 0], [2, 1], [6, 0]] },
@@ -121,7 +124,11 @@ export function Markup() {
               <h1>Photographs<br />that feel like you.</h1>
               <p>Portraits, editorial and fashion photography in Warsaw — by {AUTHOR.name}.</p>
             </div>
-            <div className="ap-word"><span className="ap-big">{AUTHOR.name}</span><button className="ap-enter" data-act="enter"><span>Studio</span><i>→</i></button></div>
+            <div className="ap-word"><span className="ap-big">{AUTHOR.name}</span></div>
+            <button className="ap-studio" data-act="enter" aria-label="Enter the 3D studio">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6.5h14v9H5z" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" /><path d="M3 18h18" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
+              <span>Enter the studio</span><i>→</i>
+            </button>
             <div className="ap-shade" aria-hidden="true" />
             <div className="ap-steps">
               <div className="ap-pills">{STEPS.map((s, k) => <button key={k} data-step={k}><span className="n">{String(k + 1).padStart(2, '0')}</span><span className="s">Step {String(k + 1).padStart(2, '0')}</span></button>)}</div>
@@ -155,7 +162,7 @@ export function create(T, ctx) {
   const phs = [...T.querySelectorAll('.ap-ph')];
   const hero = T.querySelector('.ap-hero'), word = T.querySelector('.ap-word'), steps = T.querySelector('.ap-steps'), shade = T.querySelector('.ap-shade');
   const sts = [...T.querySelectorAll('.ap-st')], pills = [...T.querySelectorAll('.ap-pills button')], side = [...T.querySelectorAll('.ap-side i')];
-  const diveCue = T.querySelector('.ap-dive-cue'), scs = [...T.querySelectorAll('.ap-sc')], wallH = T.querySelector('.ap-wall-h'), wallFix = T.querySelector('.ap-wallfix');
+  const studio = T.querySelector('.ap-studio'), diveCue = T.querySelector('.ap-dive-cue'), scs = [...T.querySelectorAll('.ap-sc')], wallH = T.querySelector('.ap-wall-h'), wallFix = T.querySelector('.ap-wallfix');
 
   const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: false, alpha: true });
   renderer.setClearColor(0x000000, 0);
@@ -221,6 +228,7 @@ export function create(T, ctx) {
     const out = seg(p, 0.03, 0.14);
     hero.style.opacity = 1 - out; hero.style.transform = `translate3d(0, ${(-out * 40).toFixed(1)}px, 0)`;
     word.style.opacity = 1 - out; word.style.transform = `translate3d(0, ${(out * 60).toFixed(1)}px, 0)`;
+    studio.style.opacity = (seg(S.intro, 0.6, 1) * (1 - seg(p, 0.85, 0.92))).toFixed(3); studio.style.pointerEvents = p < 0.88 ? 'auto' : 'none';
     const sIn = seg(p, 0.38, 0.46) * (1 - seg(p, 0.8, 0.86));
     steps.style.opacity = sIn; shade.style.opacity = mob ? Math.max(sIn, 1 - out) : sIn; steps.style.pointerEvents = sIn > 0.5 ? 'auto' : 'none';
     const st = p < 0.54 ? 0 : p < 0.67 ? 1 : 2;
@@ -231,20 +239,17 @@ export function create(T, ctx) {
     // the dive: once the wings are gone, straight into the studio
     if (MODE === 'dive' && !S.dived && S.on && p > 0.975) { S.dived = true; ctx.enter(true); }
 
-    // the ring of photographs round her head
-    const gone = seg(p, 0.06, 0.2), zoom = 1 + seg(p, 0, 0.2) * 0.25, H = innerHeight;
-    const R = (mob ? W * 0.42 : Math.min(W * 0.25, H * 0.42, 400)) * zoom * (1 + gone * 1.2);
-    const tilt = mob ? 0.5 : 0.42, cx = rA.fx, cy = rA.fy - (mob ? 40 : 70) * zoom, head = (mob ? 80 : 150) * zoom;
-    const spin = t * 0.16 + p * 7;
+    // a few photographs float round her face, gently; they drift apart and fade as you scroll
+    const gone = seg(p, 0.04, 0.18), H = innerHeight, sp = mob ? SPOTS_M : SPOTS;
+    const R = mob ? W * 0.5 : Math.min(W * 0.17, H * 0.3, 270), cx = rA.fx, cy = rA.fy + (mob ? 0 : R * 0.05);
     phs.forEach((el, k) => {
-      const a0 = spin + k / N * Math.PI * 2, a = a0 + 0.35 * Math.sin(a0), sx = Math.sin(a), cz = Math.cos(a);
-      const x = sx * R, y = cz * R * tilt;
-      const behind = cz < 0 ? 1 - Math.min(1, Math.max(0, (Math.abs(x) - head * 0.6) / (head * 0.8))) : 0;
-      const depth = 0.72 + 0.28 * (cz + 1) / 2;
-      const vis = S.intro * (1 - gone) * (1 - behind) * (0.45 + 0.55 * (cz + 1) / 2);
-      el.style.opacity = vis.toFixed(3);
-      el.style.zIndex = cz < 0 ? 1 : 3;
-      el.style.transform = `translate3d(${(cx + x).toFixed(1)}px, ${(cy + y + Math.sin(t * 0.8 + k) * 4).toFixed(1)}px, 0) translate(-50%, -50%) rotateY(${(sx * -38).toFixed(1)}deg) scale(${(depth * zoom ** 0.5).toFixed(3)})`;
+      if (k >= sp.length) { el.style.opacity = '0'; return; }
+      const [ux, uy, sz] = sp[k], d = 0.6 + sz * 0.5;
+      const bob = Math.sin(t * 0.7 + k * 1.7) * 6, sway = Math.cos(t * 0.5 + k) * 3;
+      const x = cx + ux * R * (1 + gone * 0.6) - S.mx * 14 * d + sway, y = cy + uy * R * (1 + gone * 0.4) - S.my * 10 * d + bob - gone * 60;
+      const appear = ease(Math.min(1, Math.max(0, S.intro * 1.6 - 0.5 - k * 0.07)));
+      el.style.opacity = (appear * (1 - gone)).toFixed(3);
+      el.style.transform = `translate3d(${x.toFixed(1)}px, ${(y + (1 - appear) * 30).toFixed(1)}px, 0) translate(-50%, -50%) rotate(${(ux * 2.2 + Math.sin(t * 0.4 + k) * 0.8).toFixed(2)}deg) scale(${(sz * (0.92 + 0.08 * appear)).toFixed(3)})`;
     });
     if (!pinGone) renderer.render(scene, cam);
     // the wall: lies behind the wings, shows through as they break into pixels; ours to drag once they are gone
@@ -285,8 +290,7 @@ export function create(T, ctx) {
     reveal(tl, t) {
       tl.to(S, { intro: 1, duration: RMm ? 0.01 : 2.4, ease: 'power2.inOut' }, t)
         .fromTo(T.querySelectorAll('.ap-hero > *'), { autoAlpha: 0, y: 24, filter: 'blur(8px)' }, { autoAlpha: 1, y: 0, filter: 'blur(0px)', duration: 1.2, stagger: 0.1, ease: 'power3.out' }, t + 1)
-        .fromTo(T.querySelector('.ap-big'), { yPercent: 40, autoAlpha: 0 }, { yPercent: 0, autoAlpha: 1, duration: 1.4, ease: 'power3.out' }, t + 1.2)
-        .fromTo(T.querySelector('.ap-word .ap-enter'), { scale: 0.8, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, duration: 0.9, ease: 'back.out(1.6)' }, t + 1.6);
+        .fromTo(T.querySelector('.ap-big'), { yPercent: 40, autoAlpha: 0 }, { yPercent: 0, autoAlpha: 1, duration: 1.4, ease: 'power3.out' }, t + 1.2);
     },
     setActive(v) { S.on = v; },
     rectOf(ci, i) { if (wallOn) { const t2 = tileOf(ci, i); return t2 && t2.mesh.visible ? G.rectOf(t2) : null; } const im = T.querySelector(`.ap-sc.on img[data-ci="${ci}"][data-i="${i}"]`); return im ? im.getBoundingClientRect() : null; },

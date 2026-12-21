@@ -853,3 +853,18 @@ a:hover .u::after,a:focus-visible .u::after{transform:scaleX(1);transform-origin
   .ap-sc figcaption{font-size:10px}
   .ap-wall-h{left:20px;top:5vh}
 }
+
+/* pilot: copy at the top, the studio button in the corner, simpler photos round her */
+@media (min-width:761px){.ap-hero{top:5vh}}
+.ap-studio{position:absolute;right:3.2vw;top:5vh;display:inline-flex;align-items:center;gap:10px;height:46px;padding:0 6px 0 16px;border:0;border-radius:999px;cursor:pointer;pointer-events:auto;
+  background:#f4f1ec;color:#0a0a0a;font:500 14px/1 inherit;font-family:inherit;letter-spacing:-.01em;opacity:0;box-shadow:0 10px 30px -10px rgba(0,0,0,.6);transition:transform .35s cubic-bezier(.2,.7,.2,1),box-shadow .35s}
+.ap-studio svg{width:18px;height:18px}
+.ap-studio i{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-style:normal;background:#0a0a0a;color:#f4f1ec;transition:transform .35s cubic-bezier(.2,.7,.2,1)}
+.ap-studio:hover{transform:translateY(-2px);box-shadow:0 16px 40px -12px rgba(0,0,0,.7)}
+.ap-studio:hover i{transform:rotate(-45deg)}
+.ap-ph{width:124px;border-radius:5px}
+@media (max-width:760px){
+  .ap-studio{top:calc(14px + env(safe-area-inset-top));right:14px;height:40px;font-size:13px;padding-left:12px}
+  .ap-studio i{width:30px;height:30px}
+  .ap-ph{width:70px}
+}
