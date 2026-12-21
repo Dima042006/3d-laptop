@@ -199,10 +199,15 @@ export function preController(v, el, RMm) {
     const img = q('.dk-print img'), tray = q('.dk-tray'), turb = el.querySelector('feTurbulence'), safe = q('.dk-safe');
     const rock = gsap.to(tray, { rotation: 1.1, duration: 2.2, ease: 'sine.inOut', yoyo: true, repeat: -1 });
     let t = 0; const ripple = () => { t += 0.012; turb.setAttribute('baseFrequency', `${(0.012 + Math.sin(t) * 0.003).toFixed(4)} ${(0.02 + Math.cos(t * 0.8) * 0.004).toFixed(4)}`); };
-    if (!RMm) gsap.ticker.add(ripple);
+    if (!RMm && !el.closest('.th-pilot')) gsap.ticker.add(ripple);
     killers.push(() => { rock.kill(); gsap.ticker.remove(ripple); });
     gsap.from(tray, { y: 30, autoAlpha: 0, duration: 1.2, ease: 'aOut' });
-    const dev = p => { const e = Math.pow(p, 0.8); img.style.filter = `grayscale(1) brightness(${(3.4 - 2.4 * e).toFixed(3)}) contrast(${(0.25 + 0.85 * e).toFixed(3)})`; img.style.opacity = Math.min(1, 0.15 + e); };
+    // in front of the dark pilot page the room is lit normally: no safelight, and the print comes up in true colour, like a real photograph
+    const plain = !!el.closest('.th-pilot');
+    const dev = plain
+      ? p => { const e = Math.pow(p, 0.9); img.style.filter = `brightness(${(1.9 - 0.9 * e).toFixed(3)}) contrast(${(0.35 + 0.65 * e).toFixed(3)}) saturate(${(0.2 + 0.8 * e).toFixed(3)})`; img.style.opacity = Math.min(1, 0.05 + e * 1.1).toFixed(3); }
+      : p => { const e = Math.pow(p, 0.8); img.style.filter = `grayscale(1) brightness(${(3.4 - 2.4 * e).toFixed(3)}) contrast(${(0.25 + 0.85 * e).toFixed(3)})`; img.style.opacity = Math.min(1, 0.15 + e); };
+    if (plain) { turb.parentNode.parentNode.remove(); q('.dk-print').style.filter = 'none'; }
     dev(0);
     return {
       intro,
@@ -216,7 +221,7 @@ export function preController(v, el, RMm) {
           .add(() => killers.forEach(f => f()), 0)
           .to(safe, { keyframes: [{ opacity: 0.2, duration: 0.05 }, { opacity: 0.8, duration: 0.06 }, { opacity: 0, duration: 0.25 }] }, 0.1)
           .to(q('.dk-glow'), { autoAlpha: 0, duration: 0.3 }, 0.1)
-          .to(img, { filter: 'grayscale(0) brightness(1) contrast(1)', duration: 0.6 }, 0.2)
+          .to(img, { filter: plain ? 'brightness(1) contrast(1) saturate(1)' : 'grayscale(0) brightness(1) contrast(1)', opacity: 1, duration: 0.6 }, 0.2)
           .to(q('.dk-liquid'), { autoAlpha: 0, duration: 0.4 }, 0.2)
           .to(tray, { rotation: -4, y: -innerHeight * 0.15, scale: 1.08, duration: 0.7, ease: 'power2.out' }, 0.55)
           .to(tray, { y: -innerHeight * 1.2, rotation: 8, duration: 0.7, ease: 'power3.in' }, 1.15)

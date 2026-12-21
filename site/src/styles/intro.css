@@ -621,7 +621,7 @@ a:hover .u::after,a:focus-visible .u::after{transform:scaleX(1);transform-origin
 
 .ap-scroll{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;z-index:2;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 .ap-scroll::-webkit-scrollbar{display:none}
-.ap-pin{position:relative;height:1000vh}
+.ap-pin{position:relative;height:720vh}
 .ap-stick{position:sticky;top:0;height:100vh;pointer-events:none}
 .ap-stick button,.ap-stick a{pointer-events:auto}
 .ap-hero{position:absolute;left:3.2vw;top:19vh;max-width:430px}
@@ -807,3 +807,13 @@ a:hover .u::after,a:focus-visible .u::after{transform:scaleX(1);transform-origin
   .ap-cue{bottom:calc(14px + env(safe-area-inset-bottom))}
 }
 @media (min-width:761px){.ap-cue{left:auto;right:3.2vw;transform:none;bottom:5vh}}
+
+/* the darkroom preloader in front of the pilot page: no red safelight, a neutral room, a real-looking print */
+#intro.th-pilot .pl-dark{background:radial-gradient(80% 70% at 50% 35%,#1a1917,#070707 70%)}
+#intro.th-pilot .dk-glow,#intro.th-pilot .dk-safe{display:none}
+#intro.th-pilot .dk-tray{background:linear-gradient(180deg,#1b1c1d,#0f1011);box-shadow:inset 0 0 0 6px #232426,inset 0 18px 40px rgba(0,0,0,.65),0 50px 90px -30px rgba(0,0,0,.95)}
+#intro.th-pilot .dk-liquid{background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,0) 35%,rgba(255,255,255,0) 70%,rgba(255,255,255,.04))}
+#intro.th-pilot .dk-print{background:#f4f1ea;box-shadow:0 1px 0 rgba(255,255,255,.06),0 14px 28px -12px rgba(0,0,0,.8)}
+#intro.th-pilot .dk-print img{background:#f4f1ea}
+#intro.th-pilot .pl-dark .pl-top,#intro.th-pilot .pl-dark .pl-bot{color:#f2efea}
+#intro.th-pilot .pl-dark .mu{color:rgba(242,239,234,.5)!important}
