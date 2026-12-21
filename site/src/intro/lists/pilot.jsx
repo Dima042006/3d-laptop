@@ -21,11 +21,11 @@ const SCENES = {
   cam: { src: 'photos/nastya/angel', w: 1717, h: 2576, focus: [0.46, 0.47] }
 };
 // photos (series, frame) that circle her head
-const ORBIT = [[9, 0], [0, 0], [6, 0], [2, 0], [10, 0], [4, 1], [11, 0]];
+const ORBIT = [[9, 0], [0, 0], [2, 0], [10, 0]];
 // where each sits round her face, in units of R (x right, y down), and how big; never over the face itself
 // scattered round her face, never over it: x, y in units of R (y down), size, tilt in degrees, depth for the parallax
-const SPOTS = [[-1.6, -0.9, 0.78, -6, 1.4], [-0.95, -0.25, 1.08, 3, 0.7], [-1.75, 0.45, 0.66, -2, 1.7], [-1.2, 1.15, 0.95, 7, 1.0], [1.3, -1.0, 1.12, 4, 0.8], [1.05, 0.28, 0.72, -7, 1.5], [1.7, 0.85, 1.0, 2, 1.1]];
-const SPOTS_M = [[-0.82, -0.7, 0.85, -6, 1.3], [0.78, -0.32, 1.05, 5, 0.8], [-0.9, 0.42, 1.0, 3, 1.0], [0.86, 0.75, 0.8, -4, 1.5]];
+const SPOTS = [[-1.1, -0.95, 1.0, -5, 1.2], [-1.25, 0.8, 1.12, 4, 0.8], [1.35, -0.75, 1.1, 5, 0.9], [1.55, 0.6, 0.92, -4, 1.4]];
+const SPOTS_M = [[-0.8, -0.05, 1.0, -5, 1.2], [0.78, -0.55, 1.05, 5, 0.8], [0.82, 0.45, 0.9, -4, 1.4]];
 // each step shows three stories (series index, frame)
 const STEPS = [
   { t: 'Tell me your idea', d: 'We talk about the mood, the place and how you want to feel when you see the photographs.', cs: [[9, 0], [2, 1], [6, 0]] },
@@ -242,7 +242,7 @@ export function create(T, ctx) {
 
     // a few photographs float round her face, gently; they drift apart and fade as you scroll
     const gone = seg(p, 0.04, 0.18), H = innerHeight, sp = mob ? SPOTS_M : SPOTS;
-    const R = mob ? W * 0.5 : Math.min(W * 0.17, H * 0.3, 270), cx = rA.fx, cy = rA.fy + (mob ? 0 : R * 0.05);
+    const R = mob ? W * 0.5 : Math.min(W * 0.18, H * 0.32, 290), cx = rA.fx, cy = rA.fy + (mob ? 0 : R * 0.05);
     phs.forEach((el, k) => {
       if (k >= sp.length) { el.style.opacity = '0'; return; }
       const [ux, uy, sz, rot, d] = sp[k], f1 = 0.45 + (k * 0.37) % 0.5, f2 = 0.3 + (k * 0.53) % 0.45;

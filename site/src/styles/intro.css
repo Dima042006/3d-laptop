@@ -891,3 +891,7 @@ a:hover .u::after,a:focus-visible .u::after{transform:scaleX(1);transform-origin
   .ap-st b{font-size:28px}
   .ap-scases{left:0;right:0;top:auto;bottom:0;width:auto;height:30vh}
 }
+
+/* fewer, bigger photos round her */
+.ap-ph{width:190px}
+@media (max-width:760px){.ap-ph{width:104px}}
