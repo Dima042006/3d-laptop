@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "node -e \"require('fs').rmSync('../assets',{recursive:true,force:true})\" && vite build",
+    "build": "vite build && python3 tools/build_classic.py",
     "preview": "vite preview"
   },
   "dependencies": {
